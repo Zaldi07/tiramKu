@@ -100,7 +100,7 @@ async function loadAktivasiPage() {
               <h3 class="font-bold text-slate-900">${escapeHtml(p.nama_paket)}</h3>
               <span class="text-xs font-bold text-emerald-700 tabular-nums">${formatRupiah(p.harga_bulanan)}/bln</span>
             </div>
-            <p class="text-xs text-slate-500 mt-2 tabular-nums">Kuota: <strong>${p.maks_ruang}</strong> Ruang · <strong>${p.maks_perangkat}</strong> ESP32</p>
+            <p class="text-xs text-slate-500 mt-2 tabular-nums">Kuota: <strong>${p.maks_ruang}</strong> Ruang · <strong>${p.maks_perangkat}</strong> TiramHub</p>
           </div>
           <button type="button" onclick='openPaketDrawer(${JSON.stringify(p).replace(/'/g, "&#39;")})' class="mt-4 w-full py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">Edit Paket</button>
         </div>

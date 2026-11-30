@@ -20,19 +20,12 @@ switch ($action) {
             json_response('error', 'ID ruang tidak valid.', null, 422);
         }
 
-        $stmtChk = $conn->prepare("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = ? AND id_tenant = ? LIMIT 1");
-        $stmtChk->bind_param('ii', $idRuang, $idTenant);
-        $stmtChk->execute();
-        if ($stmtChk->get_result()->num_rows === 0) {
-            $stmtChk->close();
+        $cekRuang = $conn->query("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = $idRuang AND id_tenant = $idTenant LIMIT 1");
+        if ($cekRuang->num_rows === 0) {
             json_response('error', 'Akses ditolak. Ruang bukan milik kebun Anda.', null, 403);
         }
-        $stmtChk->close();
 
-        $stmt = $conn->prepare("UPDATE konfigurasi_iklim SET mode_sistem = ? WHERE id_ruang = ?");
-        $stmt->bind_param('si', $modeSistem, $idRuang);
-        $stmt->execute();
-        $stmt->close();
+        $conn->query("UPDATE konfigurasi_iklim SET mode_sistem = '$modeSistem' WHERE id_ruang = $idRuang");
 
         json_response('success', 'Mode iklim berhasil diubah menjadi ' . strtoupper($modeSistem) . '.', [
             'mode_sistem' => $modeSistem
@@ -48,7 +41,7 @@ switch ($action) {
         }
 
         // Tolak kontrol manual jika ruang masih berada dalam mode otomatis
-        $sqlChk = "
+        $act = $conn->query("
             SELECT
                 a.id_aktuator,
                 a.nama_aktuator,
@@ -59,14 +52,9 @@ switch ($action) {
             INNER JOIN perangkat_iot p ON p.id_perangkat = a.id_perangkat
             INNER JOIN ruang_budidaya r ON r.id_ruang = p.id_ruang
             LEFT JOIN konfigurasi_iklim k ON k.id_ruang = r.id_ruang
-            WHERE a.id_aktuator = ?
+            WHERE a.id_aktuator = $idAktuator
             LIMIT 1
-        ";
-        $stmtChk = $conn->prepare($sqlChk);
-        $stmtChk->bind_param('i', $idAktuator);
-        $stmtChk->execute();
-        $act = $stmtChk->get_result()->fetch_assoc();
-        $stmtChk->close();
+        ")->fetch_assoc();
 
         if (!$act || (int) $act['id_tenant'] !== $idTenant) {
             json_response('error', 'Aktuator tidak ditemukan atau bukan milik tenant Anda.', null, 403);
@@ -78,17 +66,10 @@ switch ($action) {
 
         $conn->begin_transaction();
         try {
-            $stmtUpd = $conn->prepare("UPDATE aktuator SET status = ? WHERE id_aktuator = ?");
-            $stmtUpd->bind_param('si', $target, $idAktuator);
-            $stmtUpd->execute();
-            $stmtUpd->close();
-
-            $stmtLog = $conn->prepare("INSERT INTO log_aktivitas_aktuator (id_aktuator, id_user, aksi, pemicu) VALUES (?, ?, ?, 'manual')");
-            $stmtLog->bind_param('iis', $idAktuator, $idUser, $target);
-            $stmtLog->execute();
-            $stmtLog->close();
-
+            $conn->query("UPDATE aktuator SET status = '$target' WHERE id_aktuator = $idAktuator");
+            $conn->query("INSERT INTO log_aktivitas_aktuator (id_aktuator, id_user, aksi, pemicu) VALUES ($idAktuator, $idUser, '$target', 'manual')");
             $conn->commit();
+
             json_response('success', "{$act['nama_aktuator']} berhasil diubah ke {$target}.", [
                 'id_aktuator' => $idAktuator,
                 'status'      => $target

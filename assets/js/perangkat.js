@@ -4,23 +4,41 @@ async function openProvisioningDrawer() {
   try {
     const res = await apiFetch('../api/perangkat.php');
     const rooms = res.data.rooms || [];
+    const quota = res.data.quota || null;
+    const isPetani = window.TIRAMKU_ROLE === 'petani';
+    const nextNum = String((res.data.perangkat?.length || 0) + 1).padStart(2, '0');
+    const suggestedSn = `THUB-${nextNum}`;
     const autoKey = 'tk_live_' + Array.from(crypto.getRandomValues(new Uint8Array(16)))
       .map(b => b.toString(16).padStart(2, '0'))
       .join('');
 
     const html = `
       <form onsubmit="submitTambahPerangkat(event)" class="space-y-4">
+        ${isPetani && quota ? `
+          <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between text-xs">
+            <div>
+              <p class="font-bold text-emerald-900">Kuota Perangkat (${escapeHtml(quota.nama_paket)})</p>
+              <p class="text-emerald-700 mt-0.5">Hak aktivasi sesuai paket langganan aktif Anda.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 font-bold text-emerald-800 tabular-nums">${quota.used} / ${quota.max} Unit</span>
+          </div>
+        ` : ''}
+
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Mitra &amp; Ruang Budidaya</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">${isPetani ? 'Pilih Ruang Kumbung' : 'Pilih Mitra & Ruang Budidaya'}</label>
           <select name="id_ruang" required class="w-full h-10">
-            <option value="">-- Pilih Ruang Mitra Aktif --</option>
-            ${rooms.map(r => `<option value="${r.id_ruang}">${escapeHtml(r.nama_usaha)} — ${escapeHtml(r.nama_ruang)} (Kuota: ${r.used_devices}/${r.maks_perangkat})</option>`).join('')}
+            <option value="">-- Pilih Ruang Budidaya --</option>
+            ${rooms.map(r => isPetani
+              ? `<option value="${r.id_ruang}">${escapeHtml(r.nama_ruang)}</option>`
+              : `<option value="${r.id_ruang}">${escapeHtml(r.nama_usaha)} — ${escapeHtml(r.nama_ruang)} (Kuota: ${r.used_devices}/${r.maks_perangkat})</option>`
+            ).join('')}
           </select>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Serial Number ESP32 (UNIQUE)</label>
-          <input type="text" name="serial_number" required placeholder="ESP32-TIRAM-02" class="w-full h-10 uppercase" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Serial Number TiramHub (UNIQUE)</label>
+          <input type="text" name="serial_number" required value="${suggestedSn}" placeholder="THUB-01" class="w-full h-10 uppercase font-mono" />
+          <p class="text-[11px] text-slate-400 mt-1">Kode unik pada boks TiramHub (contoh: <code>THUB-01</code> atau <code>ESP32-TIRAM-01</code>).</p>
         </div>
 
         <div>
@@ -32,19 +50,19 @@ async function openProvisioningDrawer() {
         </div>
 
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
-          <p class="font-bold text-slate-800">Konfigurasi Pin Bawaan:</p>
-          <p class="text-emerald-700 flex items-center gap-1.5"><i data-lucide="thermometer" class="w-3.5 h-3.5"></i> Sensor DHT22 (GPIO 4) · Telemetry 3 detik</p>
+          <p class="font-bold text-slate-800">Modul Bawaan TiramHub:</p>
+          <p class="text-emerald-700 flex items-center gap-1.5"><i data-lucide="thermometer" class="w-3.5 h-3.5"></i> Sensor Iklim DHT22 (GPIO 4) · Sync 3 detik</p>
           <p class="text-emerald-700 flex items-center gap-1.5"><i data-lucide="cloud-rain" class="w-3.5 h-3.5"></i> Relay Pengabut / Mist (GPIO 26)</p>
           <p class="text-emerald-700 flex items-center gap-1.5"><i data-lucide="fan" class="w-3.5 h-3.5"></i> Relay Kipas Sirkulasi (GPIO 27)</p>
         </div>
 
         <div class="pt-3 border-t border-slate-200 flex gap-2">
           <button type="button" onclick="closeDrawer()" class="px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600">Batal</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold">Simpan &amp; Provisioning ESP32</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold">${isPetani ? 'Aktifkan Unit TiramHub' : 'Simpan & Provisioning TiramHub'}</button>
         </div>
       </form>
     `;
-    openDrawer('Daftarkan Perangkat ESP32 Baru', html, 'Provisioning hardware & paket aktuator bawaan');
+    openDrawer(isPetani ? 'Aktifkan Unit TiramHub Baru' : 'Daftarkan Perangkat TiramHub Baru', html, 'Pusat kendali sensor iklim & aktuator kumbung');
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -77,7 +95,7 @@ function openPindahRuangDrawer(device, rooms) {
     <form onsubmit="submitPindahRuang(event)" class="space-y-4">
       <input type="hidden" name="id_perangkat" value="${device.id_perangkat}" />
       <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-        <p class="text-slate-500">Perangkat ESP32</p>
+        <p class="text-slate-500">Unit TiramHub</p>
         <p class="text-sm font-bold text-slate-900 tabular-nums">${escapeHtml(device.serial_number)}</p>
         <p class="text-slate-500">Lokasi saat ini: <strong>${escapeHtml(device.nama_ruang)}</strong></p>
       </div>
@@ -93,7 +111,7 @@ function openPindahRuangDrawer(device, rooms) {
       </div>
     </form>
   `;
-  openDrawer('Pindah Ruang Perangkat IoT', html, 'Relokasi perangkat antar kumbung milik Anda');
+  openDrawer('Pindah Ruang TiramHub', html, 'Relokasi unit kontroler antar kumbung milik Anda');
 }
 
 async function submitPindahRuang(e) {
@@ -117,7 +135,7 @@ async function submitPindahRuang(e) {
   }
 }
 
-// Provisioning konfigurasi WiFi & API Key langsung ke NVS ESP32 lewat Web Serial API
+// Provisioning konfigurasi WiFi & API Key langsung ke memori NVS TiramHub lewat Web Serial API
 function openUsbConfigDrawer(device) {
   const serialSupported = 'serial' in navigator;
   const defaultApiUrl = `${window.location.origin}${window.location.pathname.replace(/\/pages\/.*$/, '/api/iot_telemetry.php')}`;
@@ -131,7 +149,7 @@ function openUsbConfigDrawer(device) {
       ` : ''}
 
       <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-        <p class="text-slate-500">Target Perangkat</p>
+        <p class="text-slate-500">Target Unit TiramHub</p>
         <p class="text-sm font-bold text-slate-900 tabular-nums">${escapeHtml(device.serial_number)}</p>
         <p class="font-mono text-[11px] text-emerald-700 break-all">${escapeHtml(device.api_key)}</p>
       </div>
@@ -140,7 +158,7 @@ function openUsbConfigDrawer(device) {
       <input type="hidden" name="api_key" value="${escapeHtml(device.api_key)}" />
 
       <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama WiFi (SSID)</label>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama WiFi Kebun (SSID)</label>
         <input type="text" name="ssid" required placeholder="Contoh: WiFi_Kumbung_Utara" class="w-full h-10" />
       </div>
 
@@ -152,7 +170,7 @@ function openUsbConfigDrawer(device) {
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1.5">URL Server Telemetry</label>
         <input type="url" name="server_url" value="${escapeHtml(defaultApiUrl)}" required class="w-full h-10 text-xs font-mono" />
-        <p class="text-[11px] text-slate-400 mt-1">Ganti <code>localhost</code> dengan IPv4 PC server (misal <code>192.168.1.10</code>) agar ESP32 bisa terhubung lewat WiFi.</p>
+        <p class="text-[11px] text-slate-400 mt-1">Ganti <code>localhost</code> dengan IPv4 PC server (misal <code>192.168.1.3</code>) agar TiramHub bisa terhubung lewat WiFi.</p>
       </div>
 
       <div id="usbLogBox" class="hidden output-terminal space-y-1 max-h-36 overflow-y-auto"></div>
@@ -166,7 +184,7 @@ function openUsbConfigDrawer(device) {
       </div>
     </form>
   `;
-  openDrawer('Kirim Config ESP32 via USB', html, 'Web Serial Provisioning (115200 baud)');
+  openDrawer('Konfigurasi TiramHub via USB', html, 'Web Serial Provisioning (115200 baud)');
 }
 
 async function submitUsbConfig(e) {
@@ -191,7 +209,7 @@ async function submitUsbConfig(e) {
 
   try {
     btn.disabled = true;
-    appendLog('Pilih port COM ESP32 pada popup browser...');
+    appendLog('Pilih port COM TiramHub pada popup browser...');
     port = await navigator.serial.requestPort();
 
     appendLog('Membuka koneksi serial (115200 baud)...');
@@ -209,13 +227,13 @@ async function submitUsbConfig(e) {
       'SAVE_CFG',
     ];
 
-    appendLog('Mengirim konfigurasi WiFi & API Key...');
+    appendLog('Mengirim konfigurasi WiFi & API Key ke TiramHub...');
     for (const cmd of commands) {
       await writer.write(encoder.encode(cmd + '\n'));
       await sleep(70);
     }
 
-    appendLog('Menunggu konfirmasi penyimpanan dari ESP32...');
+    appendLog('Menunggu konfirmasi penyimpanan...');
     const decoder = new TextDecoder();
     reader = port.readable.getReader();
     let buffer = '';
@@ -237,10 +255,10 @@ async function submitUsbConfig(e) {
     }
 
     if (saved) {
-      appendLog('OK_SAVED — Config tersimpan di NVS, ESP32 sedang restart.');
-      showToast('Config berhasil dikirim ke ESP32 via USB.');
+      appendLog('OK_SAVED — Config tersimpan di NVS, TiramHub sedang restart.');
+      showToast('Config berhasil dikirim ke TiramHub via USB.');
     } else {
-      appendLog('Config terkirim. Pastikan firmware mendukung provisioning serial.');
+      appendLog('Config terkirim. Pastikan firmware TiramHub sudah ter-upload.');
       showToast('Config dikirim. Periksa Serial Monitor jika belum terhubung.');
     }
   } catch (err) {
@@ -264,9 +282,15 @@ async function loadPerangkatPage() {
     const res = await apiFetch('../api/perangkat.php');
     const list = res.data.perangkat || [];
     cachedRooms = res.data.rooms || [];
+    const q = res.data.quota;
+
+    const subEl = document.getElementById('perangkatSubText');
+    if (subEl && q) {
+      subEl.textContent = `Paket ${q.nama_paket} · Terpakai ${q.used} dari maksimal ${q.max} unit TiramHub.`;
+    }
 
     if (!list.length) {
-      tb.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada perangkat ESP32 terdaftar.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada unit TiramHub terdaftar. Klik tombol di kanan atas untuk mengaktifkan unit baru.</td></tr>';
       return;
     }
 
@@ -296,7 +320,8 @@ async function loadPerangkatPage() {
             </button>
             ${window.TIRAMKU_ROLE === 'petani'
               ? `<button type="button" onclick='openPindahRuangDrawer(${JSON.stringify(d).replace(/'/g, "&#39;")}, cachedRooms)' class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold">Pindah Ruang</button>`
-              : `<button type="button" onclick="hapusPerangkat(${d.id_perangkat}, '${escapeHtml(d.serial_number)}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>`}
+              : ''}
+            <button type="button" onclick="hapusPerangkat(${d.id_perangkat}, '${escapeHtml(d.serial_number)}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>
           </td>
         </tr>
       `;
@@ -309,7 +334,7 @@ async function loadPerangkatPage() {
 window.loadPerangkatPage = loadPerangkatPage;
 
 async function hapusPerangkat(id, sn) {
-  if (!confirm(`Hapus perangkat ${sn} beserta riwayat sensornya?`)) return;
+  if (!confirm(`Hapus unit TiramHub ${sn} beserta riwayat sensornya?`)) return;
   try {
     const res = await apiFetch('../api/perangkat.php', {
       method: 'POST',

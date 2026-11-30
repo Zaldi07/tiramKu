@@ -6,7 +6,7 @@ $method   = $_SERVER['REQUEST_METHOD'];
 $idTenant = (int) $_SESSION['id_tenant'];
 
 if ($method === 'GET') {
-    $sql = "
+    $rows = $conn->query("
         SELECT
             b.id_batch,
             b.id_ruang,
@@ -21,14 +21,9 @@ if ($method === 'GET') {
             DATEDIFF(b.estimasi_akhir, b.tanggal_masuk) AS total_hari
         FROM batch_baglog b
         INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-        WHERE r.id_tenant = ?
+        WHERE r.id_tenant = $idTenant
         ORDER BY b.id_batch DESC
-    ";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param('i', $idTenant);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
+    ")->fetch_all(MYSQLI_ASSOC);
 
     foreach ($rows as &$b) {
         $totalHari = max(1, (int) $b['total_hari']);
@@ -37,11 +32,12 @@ if ($method === 'GET') {
     }
     unset($b);
 
-    $stmtR = $conn->prepare("SELECT id_ruang, nama_ruang, kapasitas_baglog FROM ruang_budidaya WHERE id_tenant = ? ORDER BY nama_ruang ASC");
-    $stmtR->bind_param('i', $idTenant);
-    $stmtR->execute();
-    $rooms = $stmtR->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmtR->close();
+    $rooms = $conn->query("
+        SELECT id_ruang, nama_ruang, kapasitas_baglog
+        FROM ruang_budidaya
+        WHERE id_tenant = $idTenant
+        ORDER BY nama_ruang ASC
+    ")->fetch_all(MYSQLI_ASSOC);
 
     json_response('success', 'Data kloter baglog berhasil dimuat.', [
         'baglog' => $rows,
@@ -59,35 +55,27 @@ $action = $input['action'] ?? '';
 switch ($action) {
     case 'create':
         $idRuang       = (int) ($input['id_ruang'] ?? 0);
-        $kodeBatch     = strtoupper(trim($input['kode_batch'] ?? ''));
+        $kodeBatch     = $conn->real_escape_string(strtoupper(trim($input['kode_batch'] ?? '')));
         $jumlahBaglog  = (int) ($input['jumlah_baglog'] ?? 0);
-        $tanggalMasuk  = trim($input['tanggal_masuk'] ?? date('Y-m-d'));
-        $estimasiAkhir = trim($input['estimasi_akhir'] ?? date('Y-m-d', strtotime('+120 days')));
+        $tanggalMasuk  = $conn->real_escape_string(trim($input['tanggal_masuk'] ?? date('Y-m-d')));
+        $estimasiAkhir = $conn->real_escape_string(trim($input['estimasi_akhir'] ?? date('Y-m-d', strtotime('+120 days'))));
         $statusBatch   = in_array($input['status_batch'] ?? '', ['inkubasi', 'produktif', 'afkir'], true) ? $input['status_batch'] : 'inkubasi';
 
         if ($idRuang <= 0 || $kodeBatch === '' || $jumlahBaglog <= 0) {
             json_response('error', 'Ruang, kode batch, dan jumlah baglog wajib diisi.', null, 422);
         }
 
-        $stmtChk = $conn->prepare("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = ? AND id_tenant = ? LIMIT 1");
-        $stmtChk->bind_param('ii', $idRuang, $idTenant);
-        $stmtChk->execute();
-        if ($stmtChk->get_result()->num_rows === 0) {
-            $stmtChk->close();
+        $cekRuang = $conn->query("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = $idRuang AND id_tenant = $idTenant LIMIT 1");
+        if ($cekRuang->num_rows === 0) {
             json_response('error', 'Ruang budidaya bukan milik kebun Anda.', null, 403);
         }
-        $stmtChk->close();
 
         try {
-            $sqlIns = "
+            $conn->query("
                 INSERT INTO batch_baglog (id_ruang, kode_batch, jumlah_baglog, tanggal_masuk, estimasi_akhir, status_batch)
-                VALUES (?, ?, ?, ?, ?, ?)
-            ";
-            $stmt = $conn->prepare($sqlIns);
-            $stmt->bind_param('isisss', $idRuang, $kodeBatch, $jumlahBaglog, $tanggalMasuk, $estimasiAkhir, $statusBatch);
-            $stmt->execute();
+                VALUES ($idRuang, '$kodeBatch', $jumlahBaglog, '$tanggalMasuk', '$estimasiAkhir', '$statusBatch')
+            ");
             $id = (int) $conn->insert_id;
-            $stmt->close();
             json_response('success', "Batch baglog {$kodeBatch} berhasil ditambahkan.", ['id_batch' => $id], 201);
         } catch (mysqli_sql_exception $e) {
             if ($e->getCode() === 1062) {
@@ -100,10 +88,10 @@ switch ($action) {
     case 'update':
         $idBatch       = (int) ($input['id_batch'] ?? 0);
         $idRuang       = (int) ($input['id_ruang'] ?? 0);
-        $kodeBatch     = strtoupper(trim($input['kode_batch'] ?? ''));
+        $kodeBatch     = $conn->real_escape_string(strtoupper(trim($input['kode_batch'] ?? '')));
         $jumlahBaglog  = (int) ($input['jumlah_baglog'] ?? 0);
-        $tanggalMasuk  = trim($input['tanggal_masuk'] ?? '');
-        $estimasiAkhir = trim($input['estimasi_akhir'] ?? '');
+        $tanggalMasuk  = $conn->real_escape_string(trim($input['tanggal_masuk'] ?? ''));
+        $estimasiAkhir = $conn->real_escape_string(trim($input['estimasi_akhir'] ?? ''));
         $statusBatch   = in_array($input['status_batch'] ?? '', ['inkubasi', 'produktif', 'afkir'], true) ? $input['status_batch'] : 'produktif';
 
         if ($idBatch <= 0 || $idRuang <= 0 || $kodeBatch === '' || $jumlahBaglog <= 0) {
@@ -111,40 +99,28 @@ switch ($action) {
         }
 
         // Validasi kepemilikan batch maupun ruang tujuan terhadap id_tenant aktif
-        $sqlChk = "
+        $cekBatch = $conn->query("
             SELECT b.id_batch
             FROM batch_baglog b
             INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-            WHERE b.id_batch = ? AND r.id_tenant = ?
+            WHERE b.id_batch = $idBatch AND r.id_tenant = $idTenant
             LIMIT 1
-        ";
-        $stmtChk = $conn->prepare($sqlChk);
-        $stmtChk->bind_param('ii', $idBatch, $idTenant);
-        $stmtChk->execute();
-        if ($stmtChk->get_result()->num_rows === 0) {
-            $stmtChk->close();
+        ");
+        if ($cekBatch->num_rows === 0) {
             json_response('error', 'Batch tidak ditemukan atau akses ditolak.', null, 403);
         }
-        $stmtChk->close();
 
-        $stmtRChk = $conn->prepare("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = ? AND id_tenant = ? LIMIT 1");
-        $stmtRChk->bind_param('ii', $idRuang, $idTenant);
-        $stmtRChk->execute();
-        if ($stmtRChk->get_result()->num_rows === 0) {
-            $stmtRChk->close();
+        $cekRuang = $conn->query("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = $idRuang AND id_tenant = $idTenant LIMIT 1");
+        if ($cekRuang->num_rows === 0) {
             json_response('error', 'Ruang tujuan bukan milik tenant Anda.', null, 403);
         }
-        $stmtRChk->close();
 
-        $sqlUpd = "
+        $conn->query("
             UPDATE batch_baglog
-            SET id_ruang = ?, kode_batch = ?, jumlah_baglog = ?, tanggal_masuk = ?, estimasi_akhir = ?, status_batch = ?
-            WHERE id_batch = ?
-        ";
-        $stmt = $conn->prepare($sqlUpd);
-        $stmt->bind_param('isisssi', $idRuang, $kodeBatch, $jumlahBaglog, $tanggalMasuk, $estimasiAkhir, $statusBatch, $idBatch);
-        $stmt->execute();
-        $stmt->close();
+            SET id_ruang = $idRuang, kode_batch = '$kodeBatch', jumlah_baglog = $jumlahBaglog,
+                tanggal_masuk = '$tanggalMasuk', estimasi_akhir = '$estimasiAkhir', status_batch = '$statusBatch'
+            WHERE id_batch = $idBatch
+        ");
 
         json_response('success', "Batch baglog {$kodeBatch} berhasil diperbarui.");
         break;
@@ -155,18 +131,13 @@ switch ($action) {
             json_response('error', 'ID batch tidak valid.', null, 422);
         }
 
-        $sqlDel = "
+        $conn->query("
             DELETE b FROM batch_baglog b
             INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-            WHERE b.id_batch = ? AND r.id_tenant = ?
-        ";
-        $stmt = $conn->prepare($sqlDel);
-        $stmt->bind_param('ii', $idBatch, $idTenant);
-        $stmt->execute();
-        $affected = $stmt->affected_rows;
-        $stmt->close();
+            WHERE b.id_batch = $idBatch AND r.id_tenant = $idTenant
+        ");
 
-        if ($affected === 0) {
+        if ($conn->affected_rows === 0) {
             json_response('error', 'Batch tidak ditemukan atau akses ditolak.', null, 403);
         }
         json_response('success', 'Batch baglog berhasil dihapus.');

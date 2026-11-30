@@ -48,7 +48,7 @@ async function loadRuangPage() {
           </div>
 
           <div class="border-t border-slate-100 pt-3 space-y-2">
-            <p class="text-xs font-bold text-slate-700">Perangkat ESP32 &amp; Aktuator Terpasang:</p>
+            <p class="text-xs font-bold text-slate-700">Unit TiramHub &amp; Aktuator Terpasang:</p>
             ${(r.perangkat || []).length ? r.perangkat.map(d => `
               <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
                 <div class="flex items-center justify-between">
@@ -67,7 +67,7 @@ async function loadRuangPage() {
                   `).join('')}
                 </div>
               </div>
-            `).join('') : '<p class="text-xs text-slate-400">Belum ada perangkat ESP32 di ruang ini.</p>'}
+            `).join('') : '<p class="text-xs text-slate-400">Belum ada unit TiramHub di ruang ini.</p>'}
           </div>
         </div>
       `;

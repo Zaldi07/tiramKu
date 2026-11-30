@@ -9,13 +9,12 @@ $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
 if ($method === 'GET' && $action === 'paket') {
-    $sql = "
+    $list = $conn->query("
         SELECT id_paket, nama_paket, harga_bulanan, maks_ruang, maks_perangkat
         FROM paket_langganan
         ORDER BY harga_bulanan ASC
-    ";
-    $res = $conn->query($sql);
-    $list = $res->fetch_all(MYSQLI_ASSOC);
+    ")->fetch_all(MYSQLI_ASSOC);
+
     json_response('success', 'Daftar paket langganan berhasil dimuat.', ['paket' => $list]);
 }
 
@@ -30,14 +29,14 @@ if (empty($action)) {
 
 switch ($action) {
     case 'login':
-        $username = trim($input['username'] ?? '');
+        $username = $conn->real_escape_string(trim($input['username'] ?? ''));
         $password = $input['password'] ?? '';
 
         if ($username === '' || $password === '') {
             json_response('error', 'Username dan password wajib diisi.', null, 422);
         }
 
-        $sql = "
+        $user = $conn->query("
             SELECT
                 u.id_user,
                 u.id_tenant,
@@ -50,14 +49,9 @@ switch ($action) {
                 t.status_akun
             FROM users u
             INNER JOIN tenants t ON t.id_tenant = u.id_tenant
-            WHERE u.username = ?
+            WHERE u.username = '$username'
             LIMIT 1
-        ";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param('s', $username);
-        $stmt->execute();
-        $user = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
+        ")->fetch_assoc();
 
         if (!$user || !password_verify($password, $user['password'])) {
             json_response('error', 'Username atau password tidak sesuai.', null, 401);
@@ -90,11 +84,11 @@ switch ($action) {
         break;
 
     case 'register':
-        $namaLengkap = trim($_POST['nama_lengkap'] ?? '');
-        $namaUsaha   = trim($_POST['nama_usaha'] ?? '');
-        $alamatKebun = trim($_POST['alamat_kebun'] ?? '');
-        $noHp        = trim($_POST['no_hp'] ?? '');
-        $username    = trim($_POST['username'] ?? '');
+        $namaLengkap = $conn->real_escape_string(trim($_POST['nama_lengkap'] ?? ''));
+        $namaUsaha   = $conn->real_escape_string(trim($_POST['nama_usaha'] ?? ''));
+        $alamatKebun = $conn->real_escape_string(trim($_POST['alamat_kebun'] ?? ''));
+        $noHp        = $conn->real_escape_string(trim($_POST['no_hp'] ?? ''));
+        $username    = $conn->real_escape_string(trim($_POST['username'] ?? ''));
         $password    = $_POST['password'] ?? '';
         $idPaket     = (int) ($_POST['id_paket'] ?? 0);
 
@@ -105,23 +99,15 @@ switch ($action) {
             json_response('error', 'Password minimal 6 karakter.', null, 422);
         }
 
-        $stmtPkt = $conn->prepare("SELECT id_paket, nama_paket, harga_bulanan FROM paket_langganan WHERE id_paket = ? LIMIT 1");
-        $stmtPkt->bind_param('i', $idPaket);
-        $stmtPkt->execute();
-        $paket = $stmtPkt->get_result()->fetch_assoc();
-        $stmtPkt->close();
+        $paket = $conn->query("SELECT id_paket, nama_paket, harga_bulanan FROM paket_langganan WHERE id_paket = $idPaket LIMIT 1")->fetch_assoc();
         if (!$paket) {
             json_response('error', 'Paket langganan yang dipilih tidak valid.', null, 422);
         }
 
-        $stmtChk = $conn->prepare("SELECT id_user FROM users WHERE username = ? LIMIT 1");
-        $stmtChk->bind_param('s', $username);
-        $stmtChk->execute();
-        if ($stmtChk->get_result()->num_rows > 0) {
-            $stmtChk->close();
+        $cekUser = $conn->query("SELECT id_user FROM users WHERE username = '$username' LIMIT 1");
+        if ($cekUser->num_rows > 0) {
             json_response('error', 'Username sudah digunakan. Silakan pilih username lain.', null, 409);
         }
-        $stmtChk->close();
 
         // Validasi MIME asli dan batas ukuran 2 MB untuk file bukti transfer
         if (!isset($_FILES['bukti_transfer']) || $_FILES['bukti_transfer']['error'] !== UPLOAD_ERR_OK) {
@@ -158,33 +144,26 @@ switch ($action) {
         }
 
         $kodeInvoice  = 'INV-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
-        $passwordHash = password_hash($password, PASSWORD_BCRYPT);
+        $passwordHash = $conn->real_escape_string(password_hash($password, PASSWORD_BCRYPT));
         $tglMulai     = date('Y-m-d');
         $tglBerakhir  = date('Y-m-d', strtotime('+30 days'));
         $totalBayar   = (int) $paket['harga_bulanan'];
 
         $conn->begin_transaction();
         try {
-            $stmtT = $conn->prepare("INSERT INTO tenants (nama_usaha, alamat_kebun, status_akun) VALUES (?, ?, 'pending')");
-            $stmtT->bind_param('ss', $namaUsaha, $alamatKebun);
-            $stmtT->execute();
+            $conn->query("INSERT INTO tenants (nama_usaha, alamat_kebun, status_akun) VALUES ('$namaUsaha', '$alamatKebun', 'pending')");
             $idTenant = (int) $conn->insert_id;
-            $stmtT->close();
 
-            $stmtU = $conn->prepare("INSERT INTO users (id_tenant, nama_lengkap, username, password, no_hp, role) VALUES (?, ?, ?, ?, ?, 'petani')");
-            $stmtU->bind_param('issss', $idTenant, $namaLengkap, $username, $passwordHash, $noHp);
-            $stmtU->execute();
-            $stmtU->close();
+            $conn->query("
+                INSERT INTO users (id_tenant, nama_lengkap, username, password, no_hp, role)
+                VALUES ($idTenant, '$namaLengkap', '$username', '$passwordHash', '$noHp', 'petani')
+            ");
 
-            $sqlLangganan = "
+            $conn->query("
                 INSERT INTO langganan_tenant
                     (id_tenant, id_paket, kode_invoice, tgl_mulai, tgl_berakhir, total_bayar, bukti_transfer, status_bayar)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'menunggu')
-            ";
-            $stmtL = $conn->prepare($sqlLangganan);
-            $stmtL->bind_param('iisssis', $idTenant, $idPaket, $kodeInvoice, $tglMulai, $tglBerakhir, $totalBayar, $fileName);
-            $stmtL->execute();
-            $stmtL->close();
+                VALUES ($idTenant, $idPaket, '$kodeInvoice', '$tglMulai', '$tglBerakhir', $totalBayar, '$fileName', 'menunggu')
+            ");
 
             $conn->commit();
             json_response('success', 'Registrasi berhasil! Invoice ' . $kodeInvoice . ' menunggu verifikasi Admin.', [
@@ -211,10 +190,10 @@ switch ($action) {
         }
         $idUser      = (int) $_SESSION['id_user'];
         $idTenant    = (int) $_SESSION['id_tenant'];
-        $namaLengkap = trim($input['nama_lengkap'] ?? '');
-        $noHp        = trim($input['no_hp'] ?? '');
-        $namaUsaha   = trim($input['nama_usaha'] ?? '');
-        $alamatKebun = trim($input['alamat_kebun'] ?? '');
+        $namaLengkap = $conn->real_escape_string(trim($input['nama_lengkap'] ?? ''));
+        $noHp        = $conn->real_escape_string(trim($input['no_hp'] ?? ''));
+        $namaUsaha   = $conn->real_escape_string(trim($input['nama_usaha'] ?? ''));
+        $alamatKebun = $conn->real_escape_string(trim($input['alamat_kebun'] ?? ''));
 
         if ($namaLengkap === '' || $noHp === '') {
             json_response('error', 'Nama lengkap dan No. HP wajib diisi.', null, 422);
@@ -222,19 +201,13 @@ switch ($action) {
 
         $conn->begin_transaction();
         try {
-            $stmtU = $conn->prepare("UPDATE users SET nama_lengkap = ?, no_hp = ? WHERE id_user = ?");
-            $stmtU->bind_param('ssi', $namaLengkap, $noHp, $idUser);
-            $stmtU->execute();
-            $stmtU->close();
+            $conn->query("UPDATE users SET nama_lengkap = '$namaLengkap', no_hp = '$noHp' WHERE id_user = $idUser");
 
             if ($namaUsaha !== '' && $alamatKebun !== '') {
-                $stmtT = $conn->prepare("UPDATE tenants SET nama_usaha = ?, alamat_kebun = ? WHERE id_tenant = ?");
-                $stmtT->bind_param('ssi', $namaUsaha, $alamatKebun, $idTenant);
-                $stmtT->execute();
-                $stmtT->close();
-                $_SESSION['nama_usaha'] = $namaUsaha;
+                $conn->query("UPDATE tenants SET nama_usaha = '$namaUsaha', alamat_kebun = '$alamatKebun' WHERE id_tenant = $idTenant");
+                $_SESSION['nama_usaha'] = trim($input['nama_usaha']);
             }
-            $_SESSION['nama_lengkap'] = $namaLengkap;
+            $_SESSION['nama_lengkap'] = trim($input['nama_lengkap']);
             $conn->commit();
             json_response('success', 'Profil berhasil diperbarui.');
         } catch (Throwable $e) {
@@ -255,21 +228,13 @@ switch ($action) {
             json_response('error', 'Password baru minimal 6 karakter.', null, 422);
         }
 
-        $stmt = $conn->prepare("SELECT password FROM users WHERE id_user = ? LIMIT 1");
-        $stmt->bind_param('i', $idUser);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-
+        $row = $conn->query("SELECT password FROM users WHERE id_user = $idUser LIMIT 1")->fetch_assoc();
         if (!$row || !password_verify($oldPassword, $row['password'])) {
             json_response('error', 'Password lama tidak sesuai.', null, 400);
         }
 
-        $newHash = password_hash($newPassword, PASSWORD_BCRYPT);
-        $stmtUpd = $conn->prepare("UPDATE users SET password = ? WHERE id_user = ?");
-        $stmtUpd->bind_param('si', $newHash, $idUser);
-        $stmtUpd->execute();
-        $stmtUpd->close();
+        $newHash = $conn->real_escape_string(password_hash($newPassword, PASSWORD_BCRYPT));
+        $conn->query("UPDATE users SET password = '$newHash' WHERE id_user = $idUser");
 
         json_response('success', 'Password berhasil diubah.');
         break;

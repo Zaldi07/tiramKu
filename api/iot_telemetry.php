@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $input        = get_request_data();
-$serialNumber = trim($input['serial_number'] ?? '');
-$apiKey       = trim($input['api_key'] ?? '');
+$serialNumber = $conn->real_escape_string(trim($input['serial_number'] ?? ''));
+$apiKey       = $conn->real_escape_string(trim($input['api_key'] ?? ''));
 $suhuRaw      = $input['suhu'] ?? null;
 $lembapRaw    = $input['kelembapan'] ?? null;
 
@@ -23,9 +23,9 @@ if ($serialNumber === '' || $apiKey === '' || !is_numeric($suhuRaw) || !is_numer
 
 $suhu       = round((float) $suhuRaw, 1);
 $kelembapan = round((float) $lembapRaw, 1);
-$ipAddress  = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+$ipAddress  = $conn->real_escape_string($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 
-$sqlDev = "
+$device = $conn->query("
     SELECT
         p.id_perangkat,
         p.id_ruang,
@@ -38,15 +38,10 @@ $sqlDev = "
     FROM perangkat_iot p
     INNER JOIN ruang_budidaya r ON r.id_ruang = p.id_ruang
     LEFT JOIN konfigurasi_iklim k ON k.id_ruang = r.id_ruang
-    WHERE p.serial_number = ?
-      AND p.api_key = ?
+    WHERE p.serial_number = '$serialNumber'
+      AND p.api_key = '$apiKey'
     LIMIT 1
-";
-$stmt = $conn->prepare($sqlDev);
-$stmt->bind_param('ss', $serialNumber, $apiKey);
-$stmt->execute();
-$device = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+")->fetch_assoc();
 
 if (!$device) {
     http_response_code(401);
@@ -56,41 +51,30 @@ if (!$device) {
 
 $idPerangkat = (int) $device['id_perangkat'];
 
-$stmtPing = $conn->prepare("UPDATE perangkat_iot SET status_koneksi = 'online', ip_address = ?, ping_terakhir = NOW() WHERE id_perangkat = ?");
-$stmtPing->bind_param('si', $ipAddress, $idPerangkat);
-$stmtPing->execute();
-$stmtPing->close();
+$conn->query("
+    UPDATE perangkat_iot
+    SET status_koneksi = 'online', ip_address = '$ipAddress', ping_terakhir = NOW()
+    WHERE id_perangkat = $idPerangkat
+");
 
-// Throttle pencatatan log_sensor maksimal 1 baris per 60 detik meskipun ESP32 ping tiap 3 detik
-$sqlLast = "
+// Throttle pencatatan log_sensor maksimal 1 baris per 60 detik
+$lastRow = $conn->query("
     SELECT TIMESTAMPDIFF(SECOND, waktu_catat, NOW()) AS selisih_detik
     FROM log_sensor
-    WHERE id_perangkat = ?
+    WHERE id_perangkat = $idPerangkat
     ORDER BY id_log DESC
     LIMIT 1
-";
-$stmtLast = $conn->prepare($sqlLast);
-$stmtLast->bind_param('i', $idPerangkat);
-$stmtLast->execute();
-$lastRow = $stmtLast->get_result()->fetch_assoc();
-$stmtLast->close();
+")->fetch_assoc();
 
 if (!$lastRow || (int) $lastRow['selisih_detik'] >= 60) {
-    $stmtIns = $conn->prepare("INSERT INTO log_sensor (id_perangkat, suhu, kelembapan) VALUES (?, ?, ?)");
-    $stmtIns->bind_param('idd', $idPerangkat, $suhu, $kelembapan);
-    $stmtIns->execute();
-    $stmtIns->close();
+    $conn->query("INSERT INTO log_sensor (id_perangkat, suhu, kelembapan) VALUES ($idPerangkat, $suhu, $kelembapan)");
 }
 
-$stmtAct = $conn->prepare("SELECT id_aktuator, jenis, status FROM aktuator WHERE id_perangkat = ?");
-$stmtAct->bind_param('i', $idPerangkat);
-$stmtAct->execute();
-$resAct = $stmtAct->get_result();
+$resAct = $conn->query("SELECT id_aktuator, jenis, status FROM aktuator WHERE id_perangkat = $idPerangkat");
 $actuators = [];
 while ($row = $resAct->fetch_assoc()) {
     $actuators[$row['jenis']] = $row;
 }
-$stmtAct->close();
 
 $modeSistem = $device['mode_sistem'] ?? 'otomatis';
 $suhuMin    = (float) ($device['suhu_min'] ?? 24.0);
@@ -101,25 +85,23 @@ $lembabMax  = (float) ($device['lembab_max'] ?? 90.0);
 // Cooldown 5 menit per jenis peringatan agar notifikasi tidak banjir
 function create_alert_if_needed(mysqli $conn, int $idPerangkat, string $jenis, string $pesan): void
 {
-    $sqlChk = "
+    $jenisEsc = $conn->real_escape_string($jenis);
+    $pesanEsc = $conn->real_escape_string($pesan);
+
+    $exists = $conn->query("
         SELECT id_notifikasi
         FROM notifikasi_peringatan
-        WHERE id_perangkat = ?
-          AND jenis_peringatan = ?
+        WHERE id_perangkat = $idPerangkat
+          AND jenis_peringatan = '$jenisEsc'
           AND TIMESTAMPDIFF(SECOND, waktu_notif, NOW()) < 300
         LIMIT 1
-    ";
-    $stmtChk = $conn->prepare($sqlChk);
-    $stmtChk->bind_param('is', $idPerangkat, $jenis);
-    $stmtChk->execute();
-    $exists = $stmtChk->get_result()->num_rows > 0;
-    $stmtChk->close();
+    ")->num_rows > 0;
 
     if (!$exists) {
-        $stmtN = $conn->prepare("INSERT INTO notifikasi_peringatan (id_perangkat, jenis_peringatan, pesan, status_baca) VALUES (?, ?, ?, 'belum')");
-        $stmtN->bind_param('iss', $idPerangkat, $jenis, $pesan);
-        $stmtN->execute();
-        $stmtN->close();
+        $conn->query("
+            INSERT INTO notifikasi_peringatan (id_perangkat, jenis_peringatan, pesan, status_baca)
+            VALUES ($idPerangkat, '$jenisEsc', '$pesanEsc', 'belum')
+        ");
     }
 }
 
@@ -130,17 +112,8 @@ if ($modeSistem === 'otomatis') {
     foreach (['mist' => $targetMist, 'kipas' => $targetKipas] as $jenis => $newStatus) {
         if (isset($actuators[$jenis]) && $actuators[$jenis]['status'] !== $newStatus) {
             $idAct = (int) $actuators[$jenis]['id_aktuator'];
-
-            $stmtUpd = $conn->prepare("UPDATE aktuator SET status = ? WHERE id_aktuator = ?");
-            $stmtUpd->bind_param('si', $newStatus, $idAct);
-            $stmtUpd->execute();
-            $stmtUpd->close();
-
-            $stmtLog = $conn->prepare("INSERT INTO log_aktivitas_aktuator (id_aktuator, id_user, aksi, pemicu) VALUES (?, NULL, ?, 'otomatis')");
-            $stmtLog->bind_param('is', $idAct, $newStatus);
-            $stmtLog->execute();
-            $stmtLog->close();
-
+            $conn->query("UPDATE aktuator SET status = '$newStatus' WHERE id_aktuator = $idAct");
+            $conn->query("INSERT INTO log_aktivitas_aktuator (id_aktuator, id_user, aksi, pemicu) VALUES ($idAct, NULL, '$newStatus', 'otomatis')");
             $actuators[$jenis]['status'] = $newStatus;
         }
     }

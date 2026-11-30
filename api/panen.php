@@ -7,7 +7,7 @@ $idTenant = (int) $_SESSION['id_tenant'];
 $idUser   = (int) $_SESSION['id_user'];
 
 if ($method === 'GET' && ($_GET['action'] ?? '') === 'export_csv') {
-    $sqlCsv = "
+    $rows = $conn->query("
         SELECT
             p.tanggal_panen,
             b.kode_batch,
@@ -20,14 +20,9 @@ if ($method === 'GET' && ($_GET['action'] ?? '') === 'export_csv') {
         INNER JOIN batch_baglog b ON b.id_batch = p.id_batch
         INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
         INNER JOIN users u ON u.id_user = p.id_user
-        WHERE r.id_tenant = ?
+        WHERE r.id_tenant = $idTenant
         ORDER BY p.tanggal_panen DESC, p.id_panen DESC
-    ";
-    $stmt = $conn->prepare($sqlCsv);
-    $stmt->bind_param('i', $idTenant);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
+    ")->fetch_all(MYSQLI_ASSOC);
 
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="rekap_panen_tiramku_' . date('Ymd') . '.csv"');
@@ -41,7 +36,7 @@ if ($method === 'GET' && ($_GET['action'] ?? '') === 'export_csv') {
 }
 
 if ($method === 'GET') {
-    $sqlPanen = "
+    $rows = $conn->query("
         SELECT
             p.id_panen,
             p.id_batch,
@@ -57,16 +52,11 @@ if ($method === 'GET') {
         INNER JOIN batch_baglog b ON b.id_batch = p.id_batch
         INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
         INNER JOIN users u ON u.id_user = p.id_user
-        WHERE r.id_tenant = ?
+        WHERE r.id_tenant = $idTenant
         ORDER BY p.tanggal_panen DESC, p.id_panen DESC
-    ";
-    $stmt = $conn->prepare($sqlPanen);
-    $stmt->bind_param('i', $idTenant);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
+    ")->fetch_all(MYSQLI_ASSOC);
 
-    $sqlBatch = "
+    $batches = $conn->query("
         SELECT
             b.id_batch,
             b.kode_batch,
@@ -75,14 +65,9 @@ if ($method === 'GET') {
             r.nama_ruang
         FROM batch_baglog b
         INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-        WHERE r.id_tenant = ?
+        WHERE r.id_tenant = $idTenant
         ORDER BY b.id_batch DESC
-    ";
-    $stmtB = $conn->prepare($sqlBatch);
-    $stmtB->bind_param('i', $idTenant);
-    $stmtB->execute();
-    $batches = $stmtB->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmtB->close();
+    ")->fetch_all(MYSQLI_ASSOC);
 
     // Kalkulasi Biological Efficiency (BE%) dari rasio berat panen terhadap estimasi berat kering baglog produktif (0.25 kg/baglog)
     $grades = ['A' => 0.0, 'B' => 0.0, 'C' => 0.0];
@@ -123,40 +108,31 @@ $action = $input['action'] ?? '';
 switch ($action) {
     case 'create':
         $idBatch      = (int) ($input['id_batch'] ?? 0);
-        $tanggalPanen = trim($input['tanggal_panen'] ?? date('Y-m-d'));
+        $tanggalPanen = $conn->real_escape_string(trim($input['tanggal_panen'] ?? date('Y-m-d')));
         $beratKg      = (float) ($input['berat_bersih_kg'] ?? 0);
         $grade        = in_array($input['grade_kualitas'] ?? '', ['A', 'B', 'C'], true) ? $input['grade_kualitas'] : 'A';
-        $catatan      = trim($input['catatan'] ?? '-');
+        $catatan      = $conn->real_escape_string(trim($input['catatan'] ?? '-'));
 
         if ($idBatch <= 0 || $beratKg <= 0) {
             json_response('error', 'Batch baglog dan berat bersih (kg) wajib diisi.', null, 422);
         }
 
-        $sqlChk = "
+        $cekBatch = $conn->query("
             SELECT b.id_batch
             FROM batch_baglog b
             INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-            WHERE b.id_batch = ? AND r.id_tenant = ?
+            WHERE b.id_batch = $idBatch AND r.id_tenant = $idTenant
             LIMIT 1
-        ";
-        $stmtChk = $conn->prepare($sqlChk);
-        $stmtChk->bind_param('ii', $idBatch, $idTenant);
-        $stmtChk->execute();
-        if ($stmtChk->get_result()->num_rows === 0) {
-            $stmtChk->close();
+        ");
+        if ($cekBatch->num_rows === 0) {
             json_response('error', 'Batch baglog bukan milik kebun Anda.', null, 403);
         }
-        $stmtChk->close();
 
-        $sqlIns = "
+        $conn->query("
             INSERT INTO riwayat_panen (id_batch, id_user, tanggal_panen, berat_bersih_kg, grade_kualitas, catatan)
-            VALUES (?, ?, ?, ?, ?, ?)
-        ";
-        $stmt = $conn->prepare($sqlIns);
-        $stmt->bind_param('iisdss', $idBatch, $idUser, $tanggalPanen, $beratKg, $grade, $catatan);
-        $stmt->execute();
+            VALUES ($idBatch, $idUser, '$tanggalPanen', $beratKg, '$grade', '$catatan')
+        ");
         $id = (int) $conn->insert_id;
-        $stmt->close();
 
         json_response('success', "Catatan panen {$beratKg} kg (Grade {$grade}) berhasil disimpan.", ['id_panen' => $id], 201);
         break;
@@ -167,19 +143,14 @@ switch ($action) {
             json_response('error', 'ID panen tidak valid.', null, 422);
         }
 
-        $sqlDel = "
+        $conn->query("
             DELETE p FROM riwayat_panen p
             INNER JOIN batch_baglog b ON b.id_batch = p.id_batch
             INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-            WHERE p.id_panen = ? AND r.id_tenant = ?
-        ";
-        $stmt = $conn->prepare($sqlDel);
-        $stmt->bind_param('ii', $idPanen, $idTenant);
-        $stmt->execute();
-        $affected = $stmt->affected_rows;
-        $stmt->close();
+            WHERE p.id_panen = $idPanen AND r.id_tenant = $idTenant
+        ");
 
-        if ($affected === 0) {
+        if ($conn->affected_rows === 0) {
             json_response('error', 'Catatan panen tidak ditemukan atau akses ditolak.', null, 403);
         }
         json_response('success', 'Catatan panen berhasil dihapus.');

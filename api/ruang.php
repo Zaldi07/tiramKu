@@ -9,7 +9,7 @@ $idTenant  = (int) $_SESSION['id_tenant'];
 $maksRuang = (int) ($ACTIVE_QUOTA['maks_ruang'] ?? 1);
 
 if ($method === 'GET') {
-    $sqlRuang = "
+    $rooms = $conn->query("
         SELECT
             r.id_ruang,
             r.nama_ruang,
@@ -24,33 +24,25 @@ if ($method === 'GET') {
             k.lembab_max
         FROM ruang_budidaya r
         LEFT JOIN konfigurasi_iklim k ON k.id_ruang = r.id_ruang
-        WHERE r.id_tenant = ?
+        WHERE r.id_tenant = $idTenant
         ORDER BY r.id_ruang ASC
-    ";
-    $stmt = $conn->prepare($sqlRuang);
-    $stmt->bind_param('i', $idTenant);
-    $stmt->execute();
-    $rooms = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
+    ")->fetch_all(MYSQLI_ASSOC);
 
     foreach ($rooms as &$rm) {
         $idR = (int) $rm['id_ruang'];
-        $stmtD = $conn->prepare("
+        $devs = $conn->query("
             SELECT id_perangkat, serial_number, status_koneksi, ip_address, ping_terakhir
             FROM perangkat_iot
-            WHERE id_ruang = ?
-        ");
-        $stmtD->bind_param('i', $idR);
-        $stmtD->execute();
-        $devs = $stmtD->get_result()->fetch_all(MYSQLI_ASSOC);
-        $stmtD->close();
+            WHERE id_ruang = $idR
+        ")->fetch_all(MYSQLI_ASSOC);
 
         foreach ($devs as &$d) {
-            $stmtA = $conn->prepare("SELECT id_aktuator, nama_aktuator, jenis, status FROM aktuator WHERE id_perangkat = ?");
-            $stmtA->bind_param('i', $d['id_perangkat']);
-            $stmtA->execute();
-            $d['aktuator'] = $stmtA->get_result()->fetch_all(MYSQLI_ASSOC);
-            $stmtA->close();
+            $idDev = (int) $d['id_perangkat'];
+            $d['aktuator'] = $conn->query("
+                SELECT id_aktuator, nama_aktuator, jenis, status
+                FROM aktuator
+                WHERE id_perangkat = $idDev
+            ")->fetch_all(MYSQLI_ASSOC);
         }
         unset($d);
         $rm['perangkat'] = $devs;
@@ -77,20 +69,15 @@ $action = $input['action'] ?? '';
 switch ($action) {
     case 'create':
         // Batasi pembuatan ruang baru berdasarkan kuota maks_ruang pada paket aktif
-        $stmtCnt = $conn->prepare("SELECT COUNT(*) AS total FROM ruang_budidaya WHERE id_tenant = ?");
-        $stmtCnt->bind_param('i', $idTenant);
-        $stmtCnt->execute();
-        $used = (int) $stmtCnt->get_result()->fetch_assoc()['total'];
-        $stmtCnt->close();
-
+        $used = (int) $conn->query("SELECT COUNT(*) AS total FROM ruang_budidaya WHERE id_tenant = $idTenant")->fetch_assoc()['total'];
         if ($used >= $maksRuang) {
             json_response('error', "Kuota ruang Anda sudah penuh ({$used}/{$maksRuang} ruang sesuai paket {$ACTIVE_QUOTA['nama_paket']}).", null, 422);
         }
 
-        $namaRuang  = trim($input['nama_ruang'] ?? '');
+        $namaRuang  = $conn->real_escape_string(trim($input['nama_ruang'] ?? ''));
         $kapasitas  = (int) ($input['kapasitas_baglog'] ?? 0);
         $luasM2     = (float) ($input['luas_m2'] ?? 0);
-        $keterangan = trim($input['keterangan'] ?? '-');
+        $keterangan = $conn->real_escape_string(trim($input['keterangan'] ?? '-'));
         $suhuMin    = (float) ($input['suhu_min'] ?? 24.0);
         $suhuMax    = (float) ($input['suhu_max'] ?? 28.0);
         $lembabMin  = (float) ($input['lembab_min'] ?? 80.0);
@@ -102,24 +89,16 @@ switch ($action) {
 
         $conn->begin_transaction();
         try {
-            $sqlIns = "
+            $conn->query("
                 INSERT INTO ruang_budidaya (id_tenant, nama_ruang, kapasitas_baglog, luas_m2, keterangan)
-                VALUES (?, ?, ?, ?, ?)
-            ";
-            $stmt = $conn->prepare($sqlIns);
-            $stmt->bind_param('isids', $idTenant, $namaRuang, $kapasitas, $luasM2, $keterangan);
-            $stmt->execute();
+                VALUES ($idTenant, '$namaRuang', $kapasitas, $luasM2, '$keterangan')
+            ");
             $idRuang = (int) $conn->insert_id;
-            $stmt->close();
 
-            $sqlIklim = "
+            $conn->query("
                 INSERT INTO konfigurasi_iklim (id_ruang, mode_sistem, suhu_min, suhu_max, lembab_min, lembab_max)
-                VALUES (?, 'otomatis', ?, ?, ?, ?)
-            ";
-            $stmtK = $conn->prepare($sqlIklim);
-            $stmtK->bind_param('idddd', $idRuang, $suhuMin, $suhuMax, $lembabMin, $lembabMax);
-            $stmtK->execute();
-            $stmtK->close();
+                VALUES ($idRuang, 'otomatis', $suhuMin, $suhuMax, $lembabMin, $lembabMax)
+            ");
 
             $conn->commit();
             json_response('success', "Ruang '{$namaRuang}' beserta konfigurasi iklim berhasil dibuat.", ['id_ruang' => $idRuang], 201);
@@ -131,10 +110,10 @@ switch ($action) {
 
     case 'update':
         $idRuang    = (int) ($input['id_ruang'] ?? 0);
-        $namaRuang  = trim($input['nama_ruang'] ?? '');
+        $namaRuang  = $conn->real_escape_string(trim($input['nama_ruang'] ?? ''));
         $kapasitas  = (int) ($input['kapasitas_baglog'] ?? 0);
         $luasM2     = (float) ($input['luas_m2'] ?? 0);
-        $keterangan = trim($input['keterangan'] ?? '-');
+        $keterangan = $conn->real_escape_string(trim($input['keterangan'] ?? '-'));
         $suhuMin    = (float) ($input['suhu_min'] ?? 24.0);
         $suhuMax    = (float) ($input['suhu_max'] ?? 28.0);
         $lembabMin  = (float) ($input['lembab_min'] ?? 80.0);
@@ -144,36 +123,24 @@ switch ($action) {
             json_response('error', 'Data ruang tidak valid.', null, 422);
         }
 
-        $stmtChk = $conn->prepare("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = ? AND id_tenant = ? LIMIT 1");
-        $stmtChk->bind_param('ii', $idRuang, $idTenant);
-        $stmtChk->execute();
-        if ($stmtChk->get_result()->num_rows === 0) {
-            $stmtChk->close();
+        $cekRuang = $conn->query("SELECT id_ruang FROM ruang_budidaya WHERE id_ruang = $idRuang AND id_tenant = $idTenant LIMIT 1");
+        if ($cekRuang->num_rows === 0) {
             json_response('error', 'Ruang tidak ditemukan atau bukan milik tenant Anda.', null, 403);
         }
-        $stmtChk->close();
 
         $conn->begin_transaction();
         try {
-            $sqlUpd = "
+            $conn->query("
                 UPDATE ruang_budidaya
-                SET nama_ruang = ?, kapasitas_baglog = ?, luas_m2 = ?, keterangan = ?
-                WHERE id_ruang = ? AND id_tenant = ?
-            ";
-            $stmt = $conn->prepare($sqlUpd);
-            $stmt->bind_param('sidsii', $namaRuang, $kapasitas, $luasM2, $keterangan, $idRuang, $idTenant);
-            $stmt->execute();
-            $stmt->close();
+                SET nama_ruang = '$namaRuang', kapasitas_baglog = $kapasitas, luas_m2 = $luasM2, keterangan = '$keterangan'
+                WHERE id_ruang = $idRuang AND id_tenant = $idTenant
+            ");
 
-            $sqlIklim = "
+            $conn->query("
                 UPDATE konfigurasi_iklim
-                SET suhu_min = ?, suhu_max = ?, lembab_min = ?, lembab_max = ?
-                WHERE id_ruang = ?
-            ";
-            $stmtK = $conn->prepare($sqlIklim);
-            $stmtK->bind_param('ddddi', $suhuMin, $suhuMax, $lembabMin, $lembabMax, $idRuang);
-            $stmtK->execute();
-            $stmtK->close();
+                SET suhu_min = $suhuMin, suhu_max = $suhuMax, lembab_min = $lembabMin, lembab_max = $lembabMax
+                WHERE id_ruang = $idRuang
+            ");
 
             $conn->commit();
             json_response('success', 'Data ruang dan ambang batas iklim berhasil diperbarui.');
@@ -188,13 +155,9 @@ switch ($action) {
         if ($idRuang <= 0) {
             json_response('error', 'ID ruang tidak valid.', null, 422);
         }
-        $stmt = $conn->prepare("DELETE FROM ruang_budidaya WHERE id_ruang = ? AND id_tenant = ?");
-        $stmt->bind_param('ii', $idRuang, $idTenant);
-        $stmt->execute();
-        $affected = $stmt->affected_rows;
-        $stmt->close();
+        $conn->query("DELETE FROM ruang_budidaya WHERE id_ruang = $idRuang AND id_tenant = $idTenant");
 
-        if ($affected === 0) {
+        if ($conn->affected_rows === 0) {
             json_response('error', 'Ruang tidak ditemukan atau akses ditolak.', null, 403);
         }
         json_response('success', 'Ruang budidaya berhasil dihapus.');

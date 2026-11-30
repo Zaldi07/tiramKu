@@ -23,7 +23,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
           </a>
           <button type="button" onclick="openProvisioningDrawer()" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Daftarkan ESP32</span>
+            <span>Daftarkan TiramHub</span>
           </button>
         </div>
       </div>
@@ -59,7 +59,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">ESP32 Online</span>
+            <span class="text-xs font-medium text-slate-500">TiramHub Online</span>
             <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <i data-lucide="wifi" class="w-4 h-4"></i>
             </span>
@@ -73,7 +73,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">ESP32 Offline</span>
+            <span class="text-xs font-medium text-slate-500">TiramHub Offline</span>
             <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
               <i data-lucide="wifi-off" class="w-4 h-4"></i>
             </span>
@@ -117,12 +117,12 @@ require_once __DIR__ . '/../includes/sidebar.php';
       <section class="bg-white rounded-xl border border-slate-200 shadow-card overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Monitoring Kesehatan Perangkat ESP32 Lintas Mitra</h2>
+            <h2 class="text-sm font-bold text-slate-900">Monitoring Kesehatan Unit TiramHub Lintas Mitra</h2>
             <p class="text-xs text-slate-500">Status diperbarui otomatis setiap 3 detik (Heartbeat Watchdog 15 detik).</p>
           </div>
           <button type="button" onclick="openProvisioningDrawer()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold inline-flex items-center gap-1 transition">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Provisioning Unit</span>
+            <span>Provisioning TiramHub</span>
           </button>
         </div>
         <div class="overflow-x-auto">

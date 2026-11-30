@@ -11,43 +11,34 @@ if ($method === 'POST') {
     $input  = get_request_data();
     $action = $input['action'] ?? '';
     if ($action === 'mark_notif_read') {
-        $sql = "
+        $conn->query("
             UPDATE notifikasi_peringatan n
             INNER JOIN perangkat_iot p ON p.id_perangkat = n.id_perangkat
             INNER JOIN ruang_budidaya r ON r.id_ruang = p.id_ruang
             SET n.status_baca = 'sudah'
-            WHERE r.id_tenant = ?
+            WHERE r.id_tenant = $idTenant
               AND n.status_baca = 'belum'
-        ";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param('i', $idTenant);
-        $stmt->execute();
-        $stmt->close();
+        ");
         json_response('success', 'Semua notifikasi ditandai sudah dibaca.');
     }
     json_response('error', 'Aksi tidak dikenal.', null, 400);
 }
 
 if ($role === 'admin') {
-    $sqlMitra = "SELECT COUNT(*) AS total FROM tenants WHERE status_akun = 'aktif' AND id_tenant != 1";
-    $mitraAktif = (int) $conn->query($sqlMitra)->fetch_assoc()['total'];
-
-    $sqlPending = "SELECT COUNT(*) AS total FROM langganan_tenant WHERE status_bayar = 'menunggu'";
-    $menungguAcc = (int) $conn->query($sqlPending)->fetch_assoc()['total'];
-
-    $sqlPendapatan = "
+    $mitraAktif  = (int) $conn->query("SELECT COUNT(*) AS total FROM tenants WHERE status_akun = 'aktif' AND id_tenant != 1")->fetch_assoc()['total'];
+    $menungguAcc = (int) $conn->query("SELECT COUNT(*) AS total FROM langganan_tenant WHERE status_bayar = 'menunggu'")->fetch_assoc()['total'];
+    $pendapatan  = (int) $conn->query("
         SELECT COALESCE(SUM(total_bayar), 0) AS total
         FROM langganan_tenant
         WHERE status_bayar = 'lunas'
           AND MONTH(tgl_mulai) = MONTH(CURDATE())
           AND YEAR(tgl_mulai) = YEAR(CURDATE())
-    ";
-    $pendapatan = (int) $conn->query($sqlPendapatan)->fetch_assoc()['total'];
+    ")->fetch_assoc()['total'];
 
     $espOnline  = (int) $conn->query("SELECT COUNT(*) AS total FROM perangkat_iot WHERE status_koneksi = 'online'")->fetch_assoc()['total'];
     $espOffline = (int) $conn->query("SELECT COUNT(*) AS total FROM perangkat_iot WHERE status_koneksi = 'offline'")->fetch_assoc()['total'];
 
-    $sqlAntrean = "
+    $antrean = $conn->query("
         SELECT
             l.id_langganan,
             l.kode_invoice,
@@ -72,10 +63,9 @@ if ($role === 'admin') {
         WHERE l.status_bayar = 'menunggu'
         ORDER BY l.id_langganan DESC
         LIMIT 10
-    ";
-    $antrean = $conn->query($sqlAntrean)->fetch_all(MYSQLI_ASSOC);
+    ")->fetch_all(MYSQLI_ASSOC);
 
-    $sqlEsp = "
+    $perangkat = $conn->query("
         SELECT
             p.id_perangkat,
             p.serial_number,
@@ -93,8 +83,7 @@ if ($role === 'admin') {
         INNER JOIN tenants t ON t.id_tenant = r.id_tenant
         ORDER BY FIELD(p.status_koneksi, 'offline', 'online'), p.ping_terakhir DESC
         LIMIT 20
-    ";
-    $perangkat = $conn->query($sqlEsp)->fetch_all(MYSQLI_ASSOC);
+    ")->fetch_all(MYSQLI_ASSOC);
 
     json_response('success', 'Data Dashboard Admin berhasil dimuat.', [
         'role' => 'admin',
@@ -113,7 +102,7 @@ if ($role === 'admin') {
 // Isolasi data dashboard petani berdasarkan id_tenant sesi aktif
 $filterRuang = (int) ($_GET['id_ruang'] ?? 0);
 
-$sqlRuang = "
+$ruangList = $conn->query("
     SELECT
         r.id_ruang,
         r.nama_ruang,
@@ -126,14 +115,9 @@ $sqlRuang = "
         k.lembab_max
     FROM ruang_budidaya r
     LEFT JOIN konfigurasi_iklim k ON k.id_ruang = r.id_ruang
-    WHERE r.id_tenant = ?
+    WHERE r.id_tenant = $idTenant
     ORDER BY r.id_ruang ASC
-";
-$stmtR = $conn->prepare($sqlRuang);
-$stmtR->bind_param('i', $idTenant);
-$stmtR->execute();
-$ruangList = $stmtR->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmtR->close();
+")->fetch_all(MYSQLI_ASSOC);
 
 $activeRuang = null;
 foreach ($ruangList as $r) {
@@ -153,7 +137,7 @@ $actuators    = ['mist' => null, 'kipas' => null];
 $deviceInfo   = null;
 
 if ($activeRuangId > 0) {
-    $sqlDev = "
+    $deviceInfo = $conn->query("
         SELECT
             id_perangkat,
             serial_number,
@@ -162,53 +146,39 @@ if ($activeRuangId > 0) {
             ping_terakhir,
             TIMESTAMPDIFF(SECOND, ping_terakhir, NOW()) AS selisih_detik_ping
         FROM perangkat_iot
-        WHERE id_ruang = ?
+        WHERE id_ruang = $activeRuangId
         ORDER BY id_perangkat ASC
         LIMIT 1
-    ";
-    $stmtDev = $conn->prepare($sqlDev);
-    $stmtDev->bind_param('i', $activeRuangId);
-    $stmtDev->execute();
-    $deviceInfo = $stmtDev->get_result()->fetch_assoc();
-    $stmtDev->close();
+    ")->fetch_assoc();
 
     if ($deviceInfo) {
         $idDev = (int) $deviceInfo['id_perangkat'];
 
-        $sqlSensor = "
+        $rows = $conn->query("
             SELECT
                 suhu,
                 kelembapan,
                 DATE_FORMAT(waktu_catat, '%H:%i') AS jam,
                 waktu_catat
             FROM log_sensor
-            WHERE id_perangkat = ?
+            WHERE id_perangkat = $idDev
             ORDER BY id_log DESC
             LIMIT 24
-        ";
-        $stmtS = $conn->prepare($sqlSensor);
-        $stmtS->bind_param('i', $idDev);
-        $stmtS->execute();
-        $rows = array_reverse($stmtS->get_result()->fetch_all(MYSQLI_ASSOC));
-        $stmtS->close();
+        ")->fetch_all(MYSQLI_ASSOC);
 
-        $sensorSeries = $rows;
-        if (count($rows) > 0) {
-            $latestSensor = end($rows);
+        $sensorSeries = array_reverse($rows);
+        if (count($sensorSeries) > 0) {
+            $latestSensor = end($sensorSeries);
         }
 
-        $stmtA = $conn->prepare("SELECT id_aktuator, nama_aktuator, jenis, status FROM aktuator WHERE id_perangkat = ?");
-        $stmtA->bind_param('i', $idDev);
-        $stmtA->execute();
-        $resA = $stmtA->get_result();
+        $resA = $conn->query("SELECT id_aktuator, nama_aktuator, jenis, status FROM aktuator WHERE id_perangkat = $idDev");
         while ($a = $resA->fetch_assoc()) {
             $actuators[$a['jenis']] = $a;
         }
-        $stmtA->close();
     }
 }
 
-$sqlBaglog = "
+$baglogRows = $conn->query("
     SELECT
         b.id_batch,
         b.kode_batch,
@@ -222,14 +192,9 @@ $sqlBaglog = "
         DATEDIFF(b.estimasi_akhir, b.tanggal_masuk) AS total_hari
     FROM batch_baglog b
     INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-    WHERE r.id_tenant = ?
+    WHERE r.id_tenant = $idTenant
     ORDER BY b.estimasi_akhir ASC
-";
-$stmtBag = $conn->prepare($sqlBaglog);
-$stmtBag->bind_param('i', $idTenant);
-$stmtBag->execute();
-$baglogRows = $stmtBag->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmtBag->close();
+")->fetch_all(MYSQLI_ASSOC);
 
 $baglogProduktif = 0;
 $h7Count = 0;
@@ -247,27 +212,22 @@ foreach ($baglogRows as &$b) {
 }
 unset($b);
 
-$sqlPanen = "
+$resPan = $conn->query("
     SELECT
         p.grade_kualitas,
         COALESCE(SUM(p.berat_bersih_kg), 0) AS total_kg
     FROM riwayat_panen p
     INNER JOIN batch_baglog b ON b.id_batch = p.id_batch
     INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-    WHERE r.id_tenant = ?
+    WHERE r.id_tenant = $idTenant
       AND MONTH(p.tanggal_panen) = MONTH(CURDATE())
       AND YEAR(p.tanggal_panen) = YEAR(CURDATE())
     GROUP BY p.grade_kualitas
-";
-$stmtPan = $conn->prepare($sqlPanen);
-$stmtPan->bind_param('i', $idTenant);
-$stmtPan->execute();
-$resPan = $stmtPan->get_result();
+");
 $grades = ['A' => 0.0, 'B' => 0.0, 'C' => 0.0];
 while ($g = $resPan->fetch_assoc()) {
     $grades[$g['grade_kualitas']] = (float) $g['total_kg'];
 }
-$stmtPan->close();
 
 $totalPanen = round($grades['A'] + $grades['B'] + $grades['C'], 2);
 $gradeAPct  = $totalPanen > 0 ? round(($grades['A'] / $totalPanen) * 100) : 0;
@@ -278,7 +238,7 @@ $bePct      = $baglogProduktif > 0 ? round(($totalPanen / ($baglogProduktif * 0.
 
 $dayLabels = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 $dayCounts = [0, 0, 0, 0, 0, 0, 0];
-$sqlActBar = "
+$resBar = $conn->query("
     SELECT
         DAYOFWEEK(l.waktu_aksi) AS hari_ke,
         COUNT(*) AS jumlah_nyala
@@ -286,24 +246,19 @@ $sqlActBar = "
     INNER JOIN aktuator a ON a.id_aktuator = l.id_aktuator
     INNER JOIN perangkat_iot p ON p.id_perangkat = a.id_perangkat
     INNER JOIN ruang_budidaya r ON r.id_ruang = p.id_ruang
-    WHERE r.id_tenant = ?
+    WHERE r.id_tenant = $idTenant
       AND l.aksi = 'ON'
       AND l.waktu_aksi >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
     GROUP BY DAYOFWEEK(l.waktu_aksi)
-";
-$stmtActBar = $conn->prepare($sqlActBar);
-$stmtActBar->bind_param('i', $idTenant);
-$stmtActBar->execute();
-$resBar = $stmtActBar->get_result();
+");
 while ($rb = $resBar->fetch_assoc()) {
     $idx = ((int) $rb['hari_ke']) - 1;
     if ($idx >= 0 && $idx < 7) {
         $dayCounts[$idx] = round(((int) $rb['jumlah_nyala']) * 0.4, 1);
     }
 }
-$stmtActBar->close();
 
-$sqlNotif = "
+$notifList = $conn->query("
     SELECT
         n.id_notifikasi,
         n.jenis_peringatan,
@@ -314,15 +269,10 @@ $sqlNotif = "
     FROM notifikasi_peringatan n
     INNER JOIN perangkat_iot p ON p.id_perangkat = n.id_perangkat
     INNER JOIN ruang_budidaya r ON r.id_ruang = p.id_ruang
-    WHERE r.id_tenant = ?
+    WHERE r.id_tenant = $idTenant
     ORDER BY n.id_notifikasi DESC
     LIMIT 10
-";
-$stmtNotif = $conn->prepare($sqlNotif);
-$stmtNotif->bind_param('i', $idTenant);
-$stmtNotif->execute();
-$notifList = $stmtNotif->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmtNotif->close();
+")->fetch_all(MYSQLI_ASSOC);
 
 $unreadCount = 0;
 foreach ($notifList as $nf) {

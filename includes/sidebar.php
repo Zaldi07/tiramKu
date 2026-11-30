@@ -10,14 +10,14 @@ $primaryMenu = ($role === 'admin')
     ? [
         ['href' => 'dashboard.php', 'label' => 'Dashboard',        'icon' => 'layout-dashboard', 'badge' => 0],
         ['href' => 'aktivasi.php',  'label' => 'Verifikasi & ACC', 'icon' => 'user-check',       'badge' => $pendingBadge],
-        ['href' => 'perangkat.php', 'label' => 'Perangkat ESP32',  'icon' => 'cpu',              'badge' => 0],
+        ['href' => 'perangkat.php', 'label' => 'Unit TiramHub',    'icon' => 'cpu',              'badge' => 0],
     ]
     : [
         ['href' => 'dashboard.php', 'label' => 'Dashboard',        'icon' => 'layout-dashboard', 'badge' => 0],
         ['href' => 'ruang.php',     'label' => 'Ruang & Iklim',    'icon' => 'thermometer',      'badge' => 0],
         ['href' => 'baglog.php',    'label' => 'Data Baglog',      'icon' => 'layers',           'badge' => $h7Badge],
         ['href' => 'panen.php',     'label' => 'Catatan Panen',    'icon' => 'sprout',           'badge' => 0],
-        ['href' => 'perangkat.php', 'label' => 'Perangkat Saya',   'icon' => 'cpu',              'badge' => 0],
+        ['href' => 'perangkat.php', 'label' => 'TiramHub Saya',    'icon' => 'cpu',              'badge' => 0],
     ];
 ?>
 <div id="mobileSidebarOverlay" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
@@ -98,7 +98,7 @@ $primaryMenu = ($role === 'admin')
         </div>
         <p class="text-[11px] text-emerald-100/80 mt-1 leading-relaxed tabular-nums">
           Berlaku s/d <?= htmlspecialchars($ACTIVE_QUOTA['tgl_berakhir'] ?? '-') ?><br />
-          Kuota: <?= (int) ($ACTIVE_QUOTA['maks_ruang'] ?? 1) ?> Ruang · <?= (int) ($ACTIVE_QUOTA['maks_perangkat'] ?? 1) ?> ESP32
+          Kuota: <?= (int) ($ACTIVE_QUOTA['maks_ruang'] ?? 1) ?> Ruang · <?= (int) ($ACTIVE_QUOTA['maks_perangkat'] ?? 1) ?> TiramHub
         </p>
       <?php endif; ?>
     </div>

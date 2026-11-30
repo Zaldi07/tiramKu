@@ -5,7 +5,7 @@ require_role('admin');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
-    $sqlTrx = "
+    $transaksi = $conn->query("
         SELECT
             l.id_langganan,
             l.kode_invoice,
@@ -32,17 +32,15 @@ if ($method === 'GET') {
         INNER JOIN paket_langganan p ON p.id_paket = l.id_paket
         LEFT JOIN users u ON u.id_tenant = t.id_tenant AND u.role = 'petani'
         ORDER BY FIELD(l.status_bayar, 'menunggu', 'lunas', 'expired'), l.id_langganan DESC
-    ";
-    $transaksi = $conn->query($sqlTrx)->fetch_all(MYSQLI_ASSOC);
+    ")->fetch_all(MYSQLI_ASSOC);
 
-    $sqlPaket = "
+    $paket = $conn->query("
         SELECT id_paket, nama_paket, harga_bulanan, maks_ruang, maks_perangkat
         FROM paket_langganan
         ORDER BY harga_bulanan ASC
-    ";
-    $paket = $conn->query($sqlPaket)->fetch_all(MYSQLI_ASSOC);
+    ")->fetch_all(MYSQLI_ASSOC);
 
-    $sqlTenants = "
+    $tenants = $conn->query("
         SELECT
             t.id_tenant,
             t.nama_usaha,
@@ -63,8 +61,7 @@ if ($method === 'GET') {
         WHERE t.id_tenant != 1
         GROUP BY t.id_tenant, u.id_user
         ORDER BY t.id_tenant DESC
-    ";
-    $tenants = $conn->query($sqlTenants)->fetch_all(MYSQLI_ASSOC);
+    ")->fetch_all(MYSQLI_ASSOC);
 
     json_response('success', 'Data tenant & verifikasi berhasil dimuat.', [
         'transaksi' => $transaksi,
@@ -87,18 +84,13 @@ switch ($action) {
             json_response('error', 'ID langganan tidak valid.', null, 422);
         }
 
-        $sqlGet = "
+        $trx = $conn->query("
             SELECT l.id_langganan, l.id_tenant, l.status_bayar, t.nama_usaha
             FROM langganan_tenant l
             INNER JOIN tenants t ON t.id_tenant = l.id_tenant
-            WHERE l.id_langganan = ?
+            WHERE l.id_langganan = $idLangganan
             LIMIT 1
-        ";
-        $stmtGet = $conn->prepare($sqlGet);
-        $stmtGet->bind_param('i', $idLangganan);
-        $stmtGet->execute();
-        $trx = $stmtGet->get_result()->fetch_assoc();
-        $stmtGet->close();
+        ")->fetch_assoc();
 
         if (!$trx) {
             json_response('error', 'Data transaksi langganan tidak ditemukan.', null, 404);
@@ -112,59 +104,53 @@ switch ($action) {
 
         $conn->begin_transaction();
         try {
-            $sqlLunas = "
+            $conn->query("
                 UPDATE langganan_tenant
                 SET status_bayar = 'lunas',
                     tgl_mulai = CURDATE(),
                     tgl_berakhir = DATE_ADD(CURDATE(), INTERVAL 30 DAY)
-                WHERE id_langganan = ?
-            ";
-            $stmtL = $conn->prepare($sqlLunas);
-            $stmtL->bind_param('i', $idLangganan);
-            $stmtL->execute();
-            $stmtL->close();
+                WHERE id_langganan = $idLangganan
+            ");
 
-            $stmtT = $conn->prepare("UPDATE tenants SET status_akun = 'aktif' WHERE id_tenant = ?");
-            $stmtT->bind_param('i', $idTenant);
-            $stmtT->execute();
-            $stmtT->close();
+            $conn->query("UPDATE tenants SET status_akun = 'aktif' WHERE id_tenant = $idTenant");
 
-            // Provision otomatis 1 ruang budidaya awal beserta ambang iklim jika tenant baru pertama kali aktif
-            $stmtChkR = $conn->prepare("SELECT COUNT(*) AS total FROM ruang_budidaya WHERE id_tenant = ?");
-            $stmtChkR->bind_param('i', $idTenant);
-            $stmtChkR->execute();
-            $hasRoom = (int) $stmtChkR->get_result()->fetch_assoc()['total'] > 0;
-            $stmtChkR->close();
+            // Provision otomatis 1 ruang budidaya awal, konfigurasi iklim, dan 1 unit TiramHub awal
+            $hasRoom = (int) $conn->query("SELECT COUNT(*) AS total FROM ruang_budidaya WHERE id_tenant = $idTenant")->fetch_assoc()['total'] > 0;
 
             $createdRoomId = null;
             if (!$hasRoom) {
-                $namaRuangAwal = 'Kumbung Utama - ' . $namaUsaha;
+                $namaRuangAwal = $conn->real_escape_string('Kumbung Utama - ' . $namaUsaha);
                 $ketAwal       = 'Ruang budidaya awal otomatis dibuat saat aktivasi akun mitra.';
-                $kapasitas     = 500;
-                $luas          = 36.00;
 
-                $sqlRuang = "
+                $conn->query("
                     INSERT INTO ruang_budidaya (id_tenant, nama_ruang, kapasitas_baglog, luas_m2, keterangan)
-                    VALUES (?, ?, ?, ?, ?)
-                ";
-                $stmtR = $conn->prepare($sqlRuang);
-                $stmtR->bind_param('isids', $idTenant, $namaRuangAwal, $kapasitas, $luas, $ketAwal);
-                $stmtR->execute();
+                    VALUES ($idTenant, '$namaRuangAwal', 500, 36.00, '$ketAwal')
+                ");
                 $createdRoomId = (int) $conn->insert_id;
-                $stmtR->close();
 
-                $sqlIklim = "
+                $conn->query("
                     INSERT INTO konfigurasi_iklim (id_ruang, mode_sistem, suhu_min, suhu_max, lembab_min, lembab_max)
-                    VALUES (?, 'otomatis', 24.0, 28.0, 80.0, 90.0)
-                ";
-                $stmtK = $conn->prepare($sqlIklim);
-                $stmtK->bind_param('i', $createdRoomId);
-                $stmtK->execute();
-                $stmtK->close();
+                    VALUES ($createdRoomId, 'otomatis', 24.0, 28.0, 80.0, 90.0)
+                ");
+
+                $initialSn  = 'THUB-T' . $idTenant . '-01';
+                $initialKey = 'tk_live_' . bin2hex(random_bytes(16));
+                $conn->query("
+                    INSERT INTO perangkat_iot (id_ruang, serial_number, api_key, ip_address, status_koneksi, ping_terakhir)
+                    VALUES ($createdRoomId, '$initialSn', '$initialKey', '0.0.0.0', 'offline', NOW())
+                ");
+                $initialDeviceId = (int) $conn->insert_id;
+
+                $conn->query("
+                    INSERT INTO aktuator (id_perangkat, nama_aktuator, jenis, status)
+                    VALUES
+                        ($initialDeviceId, 'Pengabut Embun A1', 'mist', 'OFF'),
+                        ($initialDeviceId, 'Kipas Sirkulasi A1', 'kipas', 'OFF')
+                ");
             }
 
             $conn->commit();
-            json_response('success', "Mitra '{$namaUsaha}' berhasil diaktifkan! Ruang awal & konfigurasi iklim default telah disiapkan.", [
+            json_response('success', "Mitra '{$namaUsaha}' berhasil diaktifkan! Ruang awal & 1 unit TiramHub awal telah disiapkan.", [
                 'id_tenant'       => $idTenant,
                 'created_room_id' => $createdRoomId
             ]);
@@ -180,28 +166,16 @@ switch ($action) {
             json_response('error', 'ID langganan tidak valid.', null, 422);
         }
 
-        $stmtGet = $conn->prepare("SELECT id_tenant FROM langganan_tenant WHERE id_langganan = ? LIMIT 1");
-        $stmtGet->bind_param('i', $idLangganan);
-        $stmtGet->execute();
-        $row = $stmtGet->get_result()->fetch_assoc();
-        $stmtGet->close();
-
+        $row = $conn->query("SELECT id_tenant FROM langganan_tenant WHERE id_langganan = $idLangganan LIMIT 1")->fetch_assoc();
         if (!$row) {
             json_response('error', 'Transaksi tidak ditemukan.', null, 404);
         }
 
+        $idTenant = (int) $row['id_tenant'];
         $conn->begin_transaction();
         try {
-            $stmtL = $conn->prepare("UPDATE langganan_tenant SET status_bayar = 'expired' WHERE id_langganan = ?");
-            $stmtL->bind_param('i', $idLangganan);
-            $stmtL->execute();
-            $stmtL->close();
-
-            $stmtT = $conn->prepare("UPDATE tenants SET status_akun = 'nonaktif' WHERE id_tenant = ?");
-            $stmtT->bind_param('i', $row['id_tenant']);
-            $stmtT->execute();
-            $stmtT->close();
-
+            $conn->query("UPDATE langganan_tenant SET status_bayar = 'expired' WHERE id_langganan = $idLangganan");
+            $conn->query("UPDATE tenants SET status_akun = 'nonaktif' WHERE id_tenant = $idTenant");
             $conn->commit();
             json_response('success', 'Pendaftaran mitra telah ditolak dan dinonaktifkan.');
         } catch (Throwable $e) {
@@ -216,16 +190,13 @@ switch ($action) {
         if ($idTenant <= 1) {
             json_response('error', 'Tenant tidak valid.', null, 422);
         }
-        $stmt = $conn->prepare("UPDATE tenants SET status_akun = ? WHERE id_tenant = ?");
-        $stmt->bind_param('si', $newStatus, $idTenant);
-        $stmt->execute();
-        $stmt->close();
+        $conn->query("UPDATE tenants SET status_akun = '$newStatus' WHERE id_tenant = $idTenant");
         json_response('success', 'Status akun mitra diubah menjadi ' . strtoupper($newStatus) . '.');
         break;
 
     case 'save_paket':
         $idPaket       = (int) ($input['id_paket'] ?? 0);
-        $namaPaket     = trim($input['nama_paket'] ?? '');
+        $namaPaket     = $conn->real_escape_string(trim($input['nama_paket'] ?? ''));
         $hargaBulanan  = (int) ($input['harga_bulanan'] ?? 0);
         $maksRuang     = (int) ($input['maks_ruang'] ?? 1);
         $maksPerangkat = (int) ($input['maks_perangkat'] ?? 1);
@@ -235,16 +206,17 @@ switch ($action) {
         }
 
         if ($idPaket > 0) {
-            $sql = "UPDATE paket_langganan SET nama_paket = ?, harga_bulanan = ?, maks_ruang = ?, maks_perangkat = ? WHERE id_paket = ?";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param('siiii', $namaPaket, $hargaBulanan, $maksRuang, $maksPerangkat, $idPaket);
+            $conn->query("
+                UPDATE paket_langganan
+                SET nama_paket = '$namaPaket', harga_bulanan = $hargaBulanan, maks_ruang = $maksRuang, maks_perangkat = $maksPerangkat
+                WHERE id_paket = $idPaket
+            ");
         } else {
-            $sql = "INSERT INTO paket_langganan (nama_paket, harga_bulanan, maks_ruang, maks_perangkat) VALUES (?, ?, ?, ?)";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param('siii', $namaPaket, $hargaBulanan, $maksRuang, $maksPerangkat);
+            $conn->query("
+                INSERT INTO paket_langganan (nama_paket, harga_bulanan, maks_ruang, maks_perangkat)
+                VALUES ('$namaPaket', $hargaBulanan, $maksRuang, $maksPerangkat)
+            ");
         }
-        $stmt->execute();
-        $stmt->close();
         json_response('success', 'Paket langganan berhasil disimpan.');
         break;
 

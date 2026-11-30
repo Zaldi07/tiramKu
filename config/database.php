@@ -53,19 +53,18 @@ function get_request_data(): array
 // Tandai perangkat offline bila tidak mengirim heartbeat > 15 detik
 function run_heartbeat_watchdog(mysqli $conn): void
 {
-    $sql = "
+    $conn->query("
         UPDATE perangkat_iot
         SET status_koneksi = 'offline'
         WHERE status_koneksi = 'online'
           AND TIMESTAMPDIFF(SECOND, ping_terakhir, NOW()) > 15
-    ";
-    $conn->query($sql);
+    ");
 }
 
 // Ambil kuota dari transaksi langganan lunas terbaru milik tenant
 function get_tenant_active_quota(mysqli $conn, int $idTenant): ?array
 {
-    $sql = "
+    $res = $conn->query("
         SELECT
             l.id_langganan,
             l.kode_invoice,
@@ -80,16 +79,11 @@ function get_tenant_active_quota(mysqli $conn, int $idTenant): ?array
             p.maks_perangkat
         FROM langganan_tenant l
         INNER JOIN paket_langganan p ON p.id_paket = l.id_paket
-        WHERE l.id_tenant = ?
+        WHERE l.id_tenant = $idTenant
           AND l.status_bayar = 'lunas'
         ORDER BY l.tgl_berakhir DESC, l.id_langganan DESC
         LIMIT 1
-    ";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param('i', $idTenant);
-    $stmt->execute();
-    $res = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    ");
 
-    return $res ?: null;
+    return $res->fetch_assoc() ?: null;
 }

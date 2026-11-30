@@ -15,7 +15,8 @@ if (empty($_SESSION['id_user']) || empty($_SESSION['id_tenant']) || empty($_SESS
     exit;
 }
 
-$sql = "
+$idUserSession = (int) $_SESSION['id_user'];
+$CURRENT_USER = $conn->query("
     SELECT
         u.id_user,
         u.id_tenant,
@@ -28,15 +29,9 @@ $sql = "
         t.status_akun
     FROM users u
     INNER JOIN tenants t ON t.id_tenant = u.id_tenant
-    WHERE u.id_user = ?
+    WHERE u.id_user = $idUserSession
     LIMIT 1
-";
-$idUserSession = (int) $_SESSION['id_user'];
-$stmtGuard = $conn->prepare($sql);
-$stmtGuard->bind_param('i', $idUserSession);
-$stmtGuard->execute();
-$CURRENT_USER = $stmtGuard->get_result()->fetch_assoc();
-$stmtGuard->close();
+")->fetch_assoc();
 
 if (!$CURRENT_USER) {
     session_destroy();
@@ -71,10 +66,8 @@ if ($CURRENT_USER['role'] === 'petani') {
     $ACTIVE_QUOTA = get_tenant_active_quota($conn, (int) $CURRENT_USER['id_tenant']);
     if (!$ACTIVE_QUOTA || $ACTIVE_QUOTA['tgl_berakhir'] < date('Y-m-d')) {
         if ($ACTIVE_QUOTA && $ACTIVE_QUOTA['tgl_berakhir'] < date('Y-m-d')) {
-            $stmtExp = $conn->prepare("UPDATE langganan_tenant SET status_bayar = 'expired' WHERE id_langganan = ?");
-            $stmtExp->bind_param('i', $ACTIVE_QUOTA['id_langganan']);
-            $stmtExp->execute();
-            $stmtExp->close();
+            $idLanggananExp = (int) $ACTIVE_QUOTA['id_langganan'];
+            $conn->query("UPDATE langganan_tenant SET status_bayar = 'expired' WHERE id_langganan = $idLanggananExp");
         }
         session_destroy();
         $msg = 'Masa aktif paket langganan Anda telah berakhir. Silakan hubungi Admin untuk perpanjangan.';
@@ -100,25 +93,20 @@ function require_role(string $role): void
 
 function get_pending_verifikasi_count(mysqli $conn): int
 {
-    $sql = "SELECT COUNT(*) AS total FROM langganan_tenant WHERE status_bayar = 'menunggu'";
-    $row = $conn->query($sql)->fetch_assoc();
+    $row = $conn->query("SELECT COUNT(*) AS total FROM langganan_tenant WHERE status_bayar = 'menunggu'")->fetch_assoc();
     return (int) ($row['total'] ?? 0);
 }
 
 function get_h7_baglog_count(mysqli $conn, int $idTenant): int
 {
-    $sql = "
+    $row = $conn->query("
         SELECT COUNT(*) AS total
         FROM batch_baglog b
         INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
-        WHERE r.id_tenant = ?
+        WHERE r.id_tenant = $idTenant
           AND b.status_batch != 'afkir'
           AND DATEDIFF(b.estimasi_akhir, CURDATE()) <= 7
-    ";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param('i', $idTenant);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    ")->fetch_assoc();
+
     return (int) ($row['total'] ?? 0);
 }

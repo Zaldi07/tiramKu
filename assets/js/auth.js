@@ -1,3 +1,6 @@
+let currentRegisterStep = 1;
+let cachedPaketList = [];
+
 async function handleLoginSubmit(e) {
   e.preventDefault();
   const btn = document.getElementById('loginSubmitBtn');
@@ -42,21 +45,129 @@ async function loadPaketOptions() {
   try {
     const res = await fetch('../api/auth.php?action=paket');
     const json = await res.json();
-    const list = json.data?.paket || [];
-    container.innerHTML = list.map((p, idx) => `
-      <label class="cursor-pointer block">
-        <input type="radio" name="id_paket" value="${p.id_paket}" ${idx === 0 ? 'checked' : ''} class="peer sr-only" />
-        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/70 transition">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-bold text-slate-900">${p.nama_paket}</span>
-            <span class="text-xs font-bold text-emerald-700 tabular-nums">Rp ${Number(p.harga_bulanan).toLocaleString('id-ID')}/bln</span>
+    cachedPaketList = json.data?.paket || [];
+
+    const tierImages = [
+      '../assets/img/paket-starter.jpg',
+      '../assets/img/paket-pro.jpg',
+      '../assets/img/paket-enterprise.jpg',
+    ];
+    const tierNotes = [
+      'Skala kumbung awal',
+      'Skala kebun berkembang',
+      'Skala produksi besar',
+    ];
+
+    container.innerHTML = cachedPaketList.map((p, idx) => {
+      const img = tierImages[idx] || tierImages[0];
+      const note = tierNotes[idx] || '';
+      return `
+        <label class="cursor-pointer block group">
+          <input type="radio" name="id_paket" value="${p.id_paket}" ${idx === 0 ? 'checked' : ''} onchange="updateSelectedPaketSummary()" class="peer sr-only" />
+          <div class="rounded-xl border border-slate-200 bg-white overflow-hidden peer-checked:border-brand peer-checked:ring-1 peer-checked:ring-brand peer-checked:bg-emerald-50/30 hover:border-slate-300 transition h-full flex flex-col">
+            <div class="h-24 w-full bg-slate-100 overflow-hidden">
+              <img src="${img}" alt="${p.nama_paket}" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300" />
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-[13px] font-bold text-slate-900 leading-snug">${p.nama_paket}</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${note}</p>
+                </div>
+                <span class="mt-0.5 w-4 h-4 rounded-full border border-slate-300 peer-checked:border-brand flex items-center justify-center shrink-0">
+                  <span class="w-2 h-2 rounded-full bg-brand opacity-0 group-has-[input:checked]:opacity-100 transition"></span>
+                </span>
+              </div>
+              <div class="pt-2.5 border-t border-slate-100 space-y-0.5">
+                <p class="text-sm font-bold text-slate-900 tabular-nums">Rp ${Number(p.harga_bulanan).toLocaleString('id-ID')}<span class="text-[11px] font-normal text-slate-500">/bln</span></p>
+                <p class="text-[11px] text-slate-500 tabular-nums">${p.maks_ruang} Ruang · ${p.maks_perangkat} TiramHub</p>
+              </div>
+            </div>
           </div>
-          <p class="text-xs text-slate-500 mt-1 tabular-nums">Maks ${p.maks_ruang} Ruang · ${p.maks_perangkat} Unit ESP32</p>
-        </div>
-      </label>
-    `).join('');
+        </label>
+      `;
+    }).join('');
+    updateSelectedPaketSummary();
   } catch (err) {
     container.innerHTML = `<p class="text-xs text-red-600">Gagal memuat daftar paket: ${err.message}</p>`;
+  }
+}
+
+function updateSelectedPaketSummary() {
+  const summaryEl = document.getElementById('selectedPaketSummary');
+  if (!summaryEl || !cachedPaketList.length) return;
+
+  const checked = document.querySelector('input[name="id_paket"]:checked');
+  const selectedId = Number(checked?.value || cachedPaketList[0].id_paket);
+  const paket = cachedPaketList.find(p => Number(p.id_paket) === selectedId) || cachedPaketList[0];
+
+  summaryEl.textContent = `${paket.nama_paket} — Rp ${Number(paket.harga_bulanan).toLocaleString('id-ID')}`;
+}
+
+function validateStep(step) {
+  const errBox = document.getElementById('authErrorBox');
+  errBox?.classList.add('hidden');
+
+  if (step === 1) {
+    const stepEl = document.getElementById('registerStep1');
+    const fields = stepEl ? Array.from(stepEl.querySelectorAll('input, textarea')) : [];
+    for (const field of fields) {
+      if (!field.checkValidity()) {
+        field.reportValidity();
+        return false;
+      }
+    }
+  }
+
+  if (step === 2) {
+    const checked = document.querySelector('input[name="id_paket"]:checked');
+    if (!checked) {
+      if (errBox) {
+        errBox.textContent = 'Silakan pilih salah satu paket langganan terlebih dahulu.';
+        errBox.classList.remove('hidden');
+      }
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function goToRegisterStep(targetStep) {
+  if (targetStep > currentRegisterStep && !validateStep(currentRegisterStep)) {
+    return;
+  }
+
+  currentRegisterStep = targetStep;
+  [1, 2, 3].forEach((step) => {
+    const panel = document.getElementById(`registerStep${step}`);
+    const tab = document.getElementById(`stepTab${step}`);
+    const dot = document.getElementById(`stepDot${step}`);
+    const label = document.getElementById(`stepLabel${step}`);
+
+    if (panel) {
+      panel.classList.toggle('hidden', step !== targetStep);
+    }
+
+    if (tab && dot && label) {
+      if (step < targetStep) {
+        tab.className = 'flex items-center gap-2 pb-2.5 border-b-2 border-emerald-200 transition';
+        dot.className = 'w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center bg-emerald-100 text-emerald-700 shrink-0';
+        label.className = 'text-xs font-medium text-emerald-700';
+      } else if (step === targetStep) {
+        tab.className = 'flex items-center gap-2 pb-2.5 border-b-2 border-brand transition';
+        dot.className = 'w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center bg-brand text-white shrink-0';
+        label.className = 'text-xs font-semibold text-slate-900';
+      } else {
+        tab.className = 'flex items-center gap-2 pb-2.5 border-b-2 border-transparent transition';
+        dot.className = 'w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center bg-slate-100 text-slate-500 shrink-0';
+        label.className = 'text-xs font-medium text-slate-400';
+      }
+    }
+  });
+
+  if (targetStep === 3) {
+    updateSelectedPaketSummary();
   }
 }
 
@@ -104,6 +215,7 @@ async function handleRegisterSubmit(e) {
     okBox.classList.remove('hidden');
     form.reset();
     document.getElementById('buktiPreviewWrap')?.classList.add('hidden');
+    goToRegisterStep(1);
   } catch (err) {
     errBox.textContent = err.message;
     errBox.classList.remove('hidden');

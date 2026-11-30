@@ -25,7 +25,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
       </div>
       <div class="text-right tabular-nums">
         <p class="text-xs text-emerald-100">Kuota Paket</p>
-        <p class="text-sm font-bold mt-0.5"><?= (int) $ACTIVE_QUOTA['maks_ruang'] ?> Ruang · <?= (int) $ACTIVE_QUOTA['maks_perangkat'] ?> Unit ESP32</p>
+        <p class="text-sm font-bold mt-0.5"><?= (int) $ACTIVE_QUOTA['maks_ruang'] ?> Ruang · <?= (int) $ACTIVE_QUOTA['maks_perangkat'] ?> Unit TiramHub</p>
       </div>
     </section>
     <?php endif; ?>
