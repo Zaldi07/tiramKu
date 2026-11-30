@@ -1,0 +1,40 @@
+/* TiramKu v3.1 — Emerald Enterprise SaaS Custom Overrides */
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Desktop Collapsible Sidebar (256px -> 72px) */
+@media (min-width: 1024px) {
+  body.sidebar-collapsed #appSidebar {
+    width: 72px;
+  }
+  body.sidebar-collapsed #appSidebar .sidebar-text,
+  body.sidebar-collapsed #appSidebar .sidebar-banner {
+    display: none;
+  }
+  body.sidebar-collapsed #appSidebar nav a {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  body.sidebar-collapsed .main-content-wrap {
+    padding-left: 72px !important;
+  }
+}
+
+/* Custom Slim Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
