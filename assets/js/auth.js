@@ -1,7 +1,3 @@
-/**
- * Auth Module (Login & Multi-Tenant Register + Upload Bukti Transfer)
- */
-
 async function handleLoginSubmit(e) {
   e.preventDefault();
   const btn = document.getElementById('loginSubmitBtn');
@@ -42,6 +38,7 @@ async function handleLoginSubmit(e) {
 async function loadPaketOptions() {
   const container = document.getElementById('paketListContainer');
   if (!container) return;
+
   try {
     const res = await fetch('../api/auth.php?action=paket');
     const json = await res.json();

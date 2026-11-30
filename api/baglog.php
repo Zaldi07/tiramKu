@@ -1,5 +1,4 @@
 <?php
-// CRUD Batch Baglog dan deteksi peringatan H-7 mendekati afkir (khusus Petani)
 require_once __DIR__ . '/../config/session_guard.php';
 require_role('petani');
 
@@ -111,7 +110,7 @@ switch ($action) {
             json_response('error', 'Data batch tidak valid.', null, 422);
         }
 
-        // Pastikan batch dan ruang tujuan milik tenant yang login
+        // Validasi kepemilikan batch maupun ruang tujuan terhadap id_tenant aktif
         $sqlChk = "
             SELECT b.id_batch
             FROM batch_baglog b

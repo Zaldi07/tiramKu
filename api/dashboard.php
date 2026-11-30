@@ -1,5 +1,4 @@
 <?php
-// Polling data dashboard real-time (Admin & Petani)
 require_once __DIR__ . '/../config/session_guard.php';
 
 run_heartbeat_watchdog($conn);
@@ -8,7 +7,6 @@ $method   = $_SERVER['REQUEST_METHOD'];
 $role     = $_SESSION['role'];
 $idTenant = (int) $_SESSION['id_tenant'];
 
-// Tandai semua notifikasi milik tenant sebagai sudah dibaca
 if ($method === 'POST') {
     $input  = get_request_data();
     $action = $input['action'] ?? '';
@@ -30,7 +28,6 @@ if ($method === 'POST') {
     json_response('error', 'Aksi tidak dikenal.', null, 400);
 }
 
-// Data Dashboard Admin
 if ($role === 'admin') {
     $sqlMitra = "SELECT COUNT(*) AS total FROM tenants WHERE status_akun = 'aktif' AND id_tenant != 1";
     $mitraAktif = (int) $conn->query($sqlMitra)->fetch_assoc()['total'];
@@ -113,7 +110,7 @@ if ($role === 'admin') {
     ]);
 }
 
-// Data Dashboard Petani (terisolasi per id_tenant)
+// Isolasi data dashboard petani berdasarkan id_tenant sesi aktif
 $filterRuang = (int) ($_GET['id_ruang'] ?? 0);
 
 $sqlRuang = "
@@ -211,7 +208,6 @@ if ($activeRuangId > 0) {
     }
 }
 
-// Data kloter baglog dan hitung sisa hari menuju afkir
 $sqlBaglog = "
     SELECT
         b.id_batch,
@@ -251,7 +247,6 @@ foreach ($baglogRows as &$b) {
 }
 unset($b);
 
-// Rekap panen bulan ini per grade (A, B, C)
 $sqlPanen = "
     SELECT
         p.grade_kualitas,
@@ -278,9 +273,9 @@ $totalPanen = round($grades['A'] + $grades['B'] + $grades['C'], 2);
 $gradeAPct  = $totalPanen > 0 ? round(($grades['A'] / $totalPanen) * 100) : 0;
 $gradeBPct  = $totalPanen > 0 ? round(($grades['B'] / $totalPanen) * 100) : 0;
 $gradeCPct  = $totalPanen > 0 ? max(0, 100 - $gradeAPct - $gradeBPct) : 0;
+// Asumsi berat media kering 0.25 kg per baglog untuk perhitungan Biological Efficiency (BE%)
 $bePct      = $baglogProduktif > 0 ? round(($totalPanen / ($baglogProduktif * 0.25)) * 100, 1) : 0.0;
 
-// Aktivitas nyala aktuator 7 hari terakhir
 $dayLabels = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 $dayCounts = [0, 0, 0, 0, 0, 0, 0];
 $sqlActBar = "
@@ -308,7 +303,6 @@ while ($rb = $resBar->fetch_assoc()) {
 }
 $stmtActBar->close();
 
-// Daftar notifikasi peringatan
 $sqlNotif = "
     SELECT
         n.id_notifikasi,

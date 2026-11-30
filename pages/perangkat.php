@@ -16,11 +16,14 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <p class="text-xs text-slate-500 mt-0.5">
           <?= $role === 'admin'
             ? 'Daftarkan unit ESP32 baru ke ruang mitra aktif beserta paket aktuator bawaan (GPIO 26 & 27).'
-            : 'Pantau status koneksi ESP32 milik kebun Anda atau pindahkan perangkat antar ruang kumbung.' ?>
+            : 'Pantau status koneksi ESP32 milik kebun Anda, kirim konfigurasi WiFi via USB, atau pindahkan perangkat antar ruang.' ?>
         </p>
       </div>
       <?php if ($role === 'admin'): ?>
-        <button type="button" onclick="openProvisioningDrawer()" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-sm transition">+ Daftarkan ESP32 Baru</button>
+        <button type="button" onclick="openProvisioningDrawer()" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Daftarkan ESP32 Baru</span>
+        </button>
       <?php endif; ?>
     </div>
 
@@ -49,65 +52,4 @@ require_once __DIR__ . '/../includes/sidebar.php';
 require_once __DIR__ . '/../includes/drawer.php';
 require_once __DIR__ . '/../includes/scripts.php';
 ?>
-<script src="../assets/js/crud.js"></script>
-<script>
-  let cachedRooms = [];
-  async function loadPerangkatPage() {
-    try {
-      const res = await apiFetch('../api/perangkat.php');
-      const list = res.data.perangkat || [];
-      cachedRooms = res.data.rooms || [];
-      const tb = document.getElementById('perangkatTableBody');
-
-      if (!list.length) {
-        tb.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada perangkat ESP32 terdaftar.</td></tr>';
-        return;
-      }
-
-      tb.innerHTML = list.map(d => {
-        const isOn = d.status_koneksi === 'online';
-        return `
-          <tr class="${isOn ? 'hover:bg-slate-50/70' : 'bg-red-50/40'}">
-            <td class="py-3.5 px-4 font-bold text-slate-900 tabular-nums">${escapeHtml(d.serial_number)}</td>
-            <td class="py-3.5 px-4">
-              ${d.nama_usaha ? `<p class="font-semibold text-slate-800">${escapeHtml(d.nama_usaha)}</p>` : ''}
-              <p class="text-xs text-slate-500">${escapeHtml(d.nama_ruang)}</p>
-            </td>
-            <td class="py-3.5 px-4 text-xs tabular-nums">
-              <span class="font-mono text-slate-700">${escapeHtml(d.api_key.slice(0, 16))}...</span>
-              <button onclick="copyText('${escapeHtml(d.api_key)}', 'API Key')" class="ml-1.5 text-emerald-600 font-semibold hover:underline">Salin</button>
-              <p class="text-[11px] text-slate-400">${escapeHtml(d.ip_address)}</p>
-            </td>
-            <td class="py-3.5 px-4">
-              ${isOn
-                ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Online</span>'
-                : '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-600"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>Offline</span>'}
-            </td>
-            <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick='openUsbConfigDrawer(${JSON.stringify(d).replace(/'/g, "&#39;")})' class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Config USB</button>
-              ${window.TIRAMKU_ROLE === 'petani'
-                ? `<button onclick='openPindahRuangDrawer(${JSON.stringify(d).replace(/'/g, "&#39;")}, cachedRooms)' class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold">Pindah Ruang</button>`
-                : `<button onclick="hapusPerangkat(${d.id_perangkat}, '${escapeHtml(d.serial_number)}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-semibold">Hapus</button>`}
-            </td>
-          </tr>
-        `;
-      }).join('');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
-  window.loadPerangkatPage = loadPerangkatPage;
-
-  async function hapusPerangkat(id, sn) {
-    if (!confirm(`Hapus perangkat ${sn} beserta riwayat sensornya?`)) return;
-    try {
-      const res = await apiFetch('../api/perangkat.php', { method: 'POST', body: { action: 'hapus_perangkat', id_perangkat: id } });
-      showToast(res.message);
-      loadPerangkatPage();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', loadPerangkatPage);
-</script>
+<script src="../assets/js/perangkat.js"></script>

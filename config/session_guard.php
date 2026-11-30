@@ -1,5 +1,4 @@
 <?php
-// Cek sesi login, status akun tenant, dan masa berlaku paket langganan
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -16,7 +15,6 @@ if (empty($_SESSION['id_user']) || empty($_SESSION['id_tenant']) || empty($_SESS
     exit;
 }
 
-// Ambil data terbaru user & tenant dari database
 $sql = "
     SELECT
         u.id_user,
@@ -56,7 +54,7 @@ $_SESSION['nama_usaha']   = $CURRENT_USER['nama_usaha'];
 
 $ACTIVE_QUOTA = null;
 
-// Untuk petani, pastikan akun sudah aktif dan langganan belum expired
+// Validasi status akun dan masa aktif langganan pada setiap request petani
 if ($CURRENT_USER['role'] === 'petani') {
     if ($CURRENT_USER['status_akun'] !== 'aktif') {
         session_destroy();
@@ -88,7 +86,6 @@ if ($CURRENT_USER['role'] === 'petani') {
     }
 }
 
-// Batasi akses halaman/API berdasarkan role
 function require_role(string $role): void
 {
     global $isApiRequest;
@@ -101,7 +98,6 @@ function require_role(string $role): void
     }
 }
 
-// Jumlah pembayaran pending untuk badge menu Admin
 function get_pending_verifikasi_count(mysqli $conn): int
 {
     $sql = "SELECT COUNT(*) AS total FROM langganan_tenant WHERE status_bayar = 'menunggu'";
@@ -109,7 +105,6 @@ function get_pending_verifikasi_count(mysqli $conn): int
     return (int) ($row['total'] ?? 0);
 }
 
-// Jumlah baglog yang mendekati masa afkir (H-7) untuk badge menu Petani
 function get_h7_baglog_count(mysqli $conn, int $idTenant): int
 {
     $sql = "

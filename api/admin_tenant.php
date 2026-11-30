@@ -1,5 +1,4 @@
 <?php
-// Verifikasi bukti transfer, aktivasi mitra, dan kelola paket langganan (khusus Admin)
 require_once __DIR__ . '/../config/session_guard.php';
 require_role('admin');
 
@@ -130,7 +129,7 @@ switch ($action) {
             $stmtT->execute();
             $stmtT->close();
 
-            // Buat 1 ruang awal + aturan iklim default jika mitra belum punya ruang
+            // Provision otomatis 1 ruang budidaya awal beserta ambang iklim jika tenant baru pertama kali aktif
             $stmtChkR = $conn->prepare("SELECT COUNT(*) AS total FROM ruang_budidaya WHERE id_tenant = ?");
             $stmtChkR->bind_param('i', $idTenant);
             $stmtChkR->execute();

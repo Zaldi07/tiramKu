@@ -45,7 +45,7 @@ Sistem ini menggunakan arsitektur **Multi-Tenant SaaS**: setiap mitra kebun memi
    `http://localhost/tiramKu/`
 
 ### Akun Demo Bawaan
-Semua akun demo menggunakan password: `password123`
+Semua akun demo menggunakan password: `password`
 
 | Role | Username | Status | Keterangan |
 | :--- | :--- | :--- | :--- |
@@ -94,7 +94,7 @@ tiramKu/
 ├── pages/                    # Seluruh halaman antarmuka (login, register, dashboard, CRUD)
 ├── assets/
 │   ├── css/custom.css
-│   ├── js/                   # auth.js, monitoring.js, crud.js
+│   ├── js/                   # utils.js, sidebar.js, auth.js, dashboard-admin.js, dashboard-petani.js, aktivasi.js, perangkat.js, ruang.js, baglog.js, panen.js, pengaturan.js
 │   └── uploads/bukti/        # Lokasi penyimpanan gambar bukti transfer
 └── firmware/
     └── esp32_tiramku.ino     # Kode ESP32

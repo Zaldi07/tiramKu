@@ -1,5 +1,4 @@
 <?php
-// Kontrol mode sistem (otomatis/manual) dan sakelar ON/OFF aktuator (khusus Petani)
 require_once __DIR__ . '/../config/session_guard.php';
 require_role('petani');
 
@@ -48,7 +47,7 @@ switch ($action) {
             json_response('error', 'Parameter aktuator tidak valid.', null, 422);
         }
 
-        // Cek kepemilikan aktuator dan pastikan mode bukan otomatis
+        // Tolak kontrol manual jika ruang masih berada dalam mode otomatis
         $sqlChk = "
             SELECT
                 a.id_aktuator,

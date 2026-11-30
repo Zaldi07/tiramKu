@@ -1,5 +1,4 @@
 <?php
-// Koneksi database MySQLi untuk aplikasi TiramKu
 date_default_timezone_set('Asia/Jakarta');
 
 $host   = '127.0.0.1';
@@ -28,7 +27,6 @@ try {
     die('Koneksi database gagal: ' . htmlspecialchars($e->getMessage()));
 }
 
-// Kirim respons JSON standar
 function json_response(string $status, string $message, $data = null, int $httpCode = 200): void
 {
     http_response_code($httpCode);
@@ -41,7 +39,6 @@ function json_response(string $status, string $message, $data = null, int $httpC
     exit;
 }
 
-// Ambil body request (support JSON maupun form POST biasa)
 function get_request_data(): array
 {
     $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
@@ -53,7 +50,7 @@ function get_request_data(): array
     return $_POST;
 }
 
-// Tandai perangkat offline otomatis kalau tidak ada ping lebih dari 15 detik
+// Tandai perangkat offline bila tidak mengirim heartbeat > 15 detik
 function run_heartbeat_watchdog(mysqli $conn): void
 {
     $sql = "
@@ -65,7 +62,7 @@ function run_heartbeat_watchdog(mysqli $conn): void
     $conn->query($sql);
 }
 
-// Ambil paket langganan terakhir yang statusnya lunas untuk tenant tertentu
+// Ambil kuota dari transaksi langganan lunas terbaru milik tenant
 function get_tenant_active_quota(mysqli $conn, int $idTenant): ?array
 {
     $sql = "

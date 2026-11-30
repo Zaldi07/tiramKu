@@ -1,5 +1,4 @@
 <?php
-// Endpoint khusus ESP32 (POST setiap 3 detik, balas teks polos "mist,kipas")
 require_once __DIR__ . '/../config/database.php';
 
 header('Content-Type: text/plain; charset=utf-8');
@@ -26,7 +25,6 @@ $suhu       = round((float) $suhuRaw, 1);
 $kelembapan = round((float) $lembapRaw, 1);
 $ipAddress  = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 
-// Cek kecocokan serial_number dan api_key perangkat
 $sqlDev = "
     SELECT
         p.id_perangkat,
@@ -58,13 +56,12 @@ if (!$device) {
 
 $idPerangkat = (int) $device['id_perangkat'];
 
-// Update status perangkat jadi online & catat waktu ping terbaru
 $stmtPing = $conn->prepare("UPDATE perangkat_iot SET status_koneksi = 'online', ip_address = ?, ping_terakhir = NOW() WHERE id_perangkat = ?");
 $stmtPing->bind_param('si', $ipAddress, $idPerangkat);
 $stmtPing->execute();
 $stmtPing->close();
 
-// Simpan log sensor tiap 60 detik sekali supaya database tidak cepat penuh
+// Throttle pencatatan log_sensor maksimal 1 baris per 60 detik meskipun ESP32 ping tiap 3 detik
 $sqlLast = "
     SELECT TIMESTAMPDIFF(SECOND, waktu_catat, NOW()) AS selisih_detik
     FROM log_sensor
@@ -85,7 +82,6 @@ if (!$lastRow || (int) $lastRow['selisih_detik'] >= 60) {
     $stmtIns->close();
 }
 
-// Ambil status aktuator mist & kipas saat ini
 $stmtAct = $conn->prepare("SELECT id_aktuator, jenis, status FROM aktuator WHERE id_perangkat = ?");
 $stmtAct->bind_param('i', $idPerangkat);
 $stmtAct->execute();
@@ -102,7 +98,7 @@ $suhuMax    = (float) ($device['suhu_max'] ?? 28.0);
 $lembabMin  = (float) ($device['lembab_min'] ?? 80.0);
 $lembabMax  = (float) ($device['lembab_max'] ?? 90.0);
 
-// Buat notifikasi peringatan dengan jeda anti-spam 5 menit (300 detik)
+// Cooldown 5 menit per jenis peringatan agar notifikasi tidak banjir
 function create_alert_if_needed(mysqli $conn, int $idPerangkat, string $jenis, string $pesan): void
 {
     $sqlChk = "
@@ -127,7 +123,6 @@ function create_alert_if_needed(mysqli $conn, int $idPerangkat, string $jenis, s
     }
 }
 
-// Evaluasi otomasi jika mode sistem diset otomatis
 if ($modeSistem === 'otomatis') {
     $targetMist  = ($kelembapan < $lembabMin || $suhu > $suhuMax) ? 'ON' : 'OFF';
     $targetKipas = ($suhu > $suhuMax || $kelembapan > $lembabMax) ? 'ON' : 'OFF';

@@ -11,16 +11,19 @@ require_once __DIR__ . '/../includes/sidebar.php';
 
   <main id="dashboardRoot" class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto space-y-6">
     <?php if ($role === 'admin'): ?>
-      <!-- DASHBOARD ADMIN -->
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl font-bold text-slate-900">Dashboard Admin</h1>
           <p id="admRevenueSub" class="text-xs text-slate-500 mt-0.5 tabular-nums">Memuat ringkasan pendapatan &amp; kesehatan IoT...</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <a href="aktivasi.php" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Verifikasi &amp; Paket</a>
-          <button type="button" onclick="openProvisioningDrawer()" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold shadow-sm transition">
-            + Daftarkan ESP32
+          <a href="aktivasi.php" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+            <span>Verifikasi &amp; Paket</span>
+          </a>
+          <button type="button" onclick="openProvisioningDrawer()" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Daftarkan ESP32</span>
           </button>
         </div>
       </div>
@@ -29,7 +32,9 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">Mitra Petani Aktif</span>
-            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">M</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="admKpiMitra" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
@@ -41,7 +46,9 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">Menunggu ACC</span>
-            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs font-bold">⏳</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="admKpiPending" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
@@ -53,7 +60,9 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">ESP32 Online</span>
-            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">●</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="wifi" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="admKpiOnline" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
@@ -65,7 +74,9 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">ESP32 Offline</span>
-            <span class="w-7 h-7 rounded-lg bg-red-50 text-red-600 flex items-center justify-center text-xs font-bold">!</span>
+            <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
+              <i data-lucide="wifi-off" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="admKpiOffline" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
@@ -81,7 +92,10 @@ require_once __DIR__ . '/../includes/sidebar.php';
             <h2 class="text-sm font-bold text-slate-900">Antrean Aktivasi Mitra Petani (Pending)</h2>
             <p class="text-xs text-slate-500">Klik Lihat Bukti untuk pratinjau transfer di Slide-Over Drawer atau langsung ACC Lunas.</p>
           </div>
-          <a href="aktivasi.php" class="text-xs font-semibold text-brand hover:underline">Lihat Semua →</a>
+          <a href="aktivasi.php" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
+            <span>Lihat Semua</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </a>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
@@ -106,7 +120,10 @@ require_once __DIR__ . '/../includes/sidebar.php';
             <h2 class="text-sm font-bold text-slate-900">Monitoring Kesehatan Perangkat ESP32 Lintas Mitra</h2>
             <p class="text-xs text-slate-500">Status diperbarui otomatis setiap 3 detik (Heartbeat Watchdog 15 detik).</p>
           </div>
-          <button type="button" onclick="openProvisioningDrawer()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition">+ Provisioning Unit</button>
+          <button type="button" onclick="openProvisioningDrawer()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold inline-flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Provisioning Unit</span>
+          </button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
@@ -127,16 +144,21 @@ require_once __DIR__ . '/../includes/sidebar.php';
       </section>
 
     <?php else: ?>
-      <!-- DASHBOARD PETANI -->
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl font-bold text-slate-900">Dashboard Petani</h1>
           <p class="text-xs text-slate-500 mt-0.5"><?= htmlspecialchars($CURRENT_USER['nama_usaha']) ?> · Pemantauan Real-Time DHT22</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <select id="petaniRuangFilter" onchange="onChangeDashboardRuang(this.value)" class="h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500"></select>
-          <button type="button" onclick="openQuickActuatorDrawer()" class="h-9 px-3.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">Kontrol Alat</button>
-          <a href="../api/panen.php?action=export_csv" class="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold flex items-center shadow-sm transition">Ekspor Laporan CSV</a>
+          <select id="petaniRuangFilter" onchange="onChangeDashboardRuang(this.value)" class="h-9 text-xs font-semibold text-slate-700"></select>
+          <button type="button" onclick="openQuickActuatorDrawer()" class="h-9 px-3.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>Kontrol Alat</span>
+          </button>
+          <a href="../api/panen.php?action=export_csv" class="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Ekspor CSV</span>
+          </a>
         </div>
       </div>
 
@@ -144,7 +166,9 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">Suhu Ruang</span>
-            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">°C</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="thermometer" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="petKpiSuhu" class="text-3xl font-bold text-slate-900 tabular-nums">0.0°C</span>
@@ -156,7 +180,9 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">Kelembapan</span>
-            <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-[11px] font-bold">RH</span>
+            <span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="droplets" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="petKpiLembap" class="text-3xl font-bold text-slate-900 tabular-nums">0.0%</span>
@@ -168,11 +194,13 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">Baglog Produktif</span>
-            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-[11px] font-bold">BL</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="petKpiBaglog" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
-            <span id="petKpiBaglogPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Aman</span>
+            <span id="petKpiBaglogPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Aman</span>
           </div>
           <p class="mt-2 text-xs text-slate-500">Pantau kloter mendekati H-7 afkir</p>
         </div>
@@ -180,7 +208,9 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">Panen Bulan Ini</span>
-            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-[11px] font-bold">kg</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="scale" class="w-4 h-4"></i>
+            </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
             <span id="petKpiPanen" class="text-3xl font-bold text-slate-900 tabular-nums">0.0 kg</span>
@@ -198,7 +228,10 @@ require_once __DIR__ . '/../includes/sidebar.php';
                 <h2 class="text-sm font-bold text-slate-900">Tren Iklim Kumbung (Sensor DHT22)</h2>
                 <p class="text-xs text-slate-500">Suhu terkini: <strong id="petBigTempVal" class="text-slate-900 tabular-nums">0.0°C</strong> · Polling otomatis 3 detik</p>
               </div>
-              <button type="button" onclick="openQuickActuatorDrawer()" class="text-xs font-semibold text-brand hover:underline">Ubah Mode / Kontrol →</button>
+              <button type="button" onclick="openQuickActuatorDrawer()" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
+                <span>Ubah Mode / Kontrol</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
 
             <div class="h-56">
@@ -227,7 +260,10 @@ require_once __DIR__ . '/../includes/sidebar.php';
           <div class="bg-white rounded-xl border border-slate-200 shadow-card overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <h2 class="text-sm font-bold text-slate-900">Daftar Kloter Baglog &amp; Status Masa Afkir</h2>
-              <a href="baglog.php" class="text-xs font-semibold text-brand hover:underline">Kelola Baglog →</a>
+              <a href="baglog.php" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
+                <span>Kelola Baglog</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </a>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left text-sm">
@@ -265,15 +301,16 @@ require_once __DIR__ . '/../includes/sidebar.php';
               <a href="panen.php" class="text-xs font-semibold text-brand hover:underline">Detail</a>
             </div>
             <div class="relative pt-2">
-              <div id="segmentedGaugeSvg"></div>
+              <canvas id="segmentedGaugeCanvas" width="220" height="120" class="w-full max-w-[230px] mx-auto"></canvas>
               <div class="-mt-11">
                 <p id="gaugePctText" class="text-3xl font-bold text-slate-900 tabular-nums">0%</p>
                 <p id="gaugeSubText" class="text-xs text-slate-500 mt-1 tabular-nums">Memuat statistik panen...</p>
               </div>
             </div>
             <div id="gradeBreakdownSummary" class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-around text-xs tabular-nums"></div>
-            <a href="panen.php" class="mt-4 inline-flex items-center justify-center px-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
-              Lihat Detail Panen
+            <a href="panen.php" class="mt-4 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+              <span>Lihat Detail Panen</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>
           </div>
         </div>
@@ -286,5 +323,10 @@ require_once __DIR__ . '/../includes/sidebar.php';
 require_once __DIR__ . '/../includes/drawer.php';
 require_once __DIR__ . '/../includes/scripts.php';
 ?>
-<script src="../assets/js/crud.js"></script>
-<script src="../assets/js/monitoring.js"></script>
+<?php if ($role === 'admin'): ?>
+  <script src="../assets/js/aktivasi.js"></script>
+  <script src="../assets/js/perangkat.js"></script>
+  <script src="../assets/js/dashboard-admin.js"></script>
+<?php else: ?>
+  <script src="../assets/js/dashboard-petani.js"></script>
+<?php endif; ?>

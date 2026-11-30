@@ -1,5 +1,4 @@
 <?php
-// Kelola perangkat ESP32: Admin bisa tambah/hapus, Petani bisa lihat & pindah ruang
 require_once __DIR__ . '/../config/session_guard.php';
 
 run_heartbeat_watchdog($conn);
@@ -30,7 +29,6 @@ if ($method === 'GET') {
         ";
         $devices = $conn->query($sqlDev)->fetch_all(MYSQLI_ASSOC);
 
-        // Ambil daftar ruang milik mitra aktif untuk pilihan saat provisioning
         $sqlRooms = "
             SELECT
                 r.id_ruang,
@@ -44,7 +42,7 @@ if ($method === 'GET') {
         ";
         $rooms = $conn->query($sqlRooms)->fetch_all(MYSQLI_ASSOC);
 
-        // Hitung jumlah perangkat terpakai & batas kuota tiap mitra dengan query sederhana
+        // Hitung pemakaian kuota perangkat per tenant untuk ditampilkan pada dropdown provisioning
         $quotaCache = [];
         foreach ($rooms as &$rm) {
             $tid = (int) $rm['id_tenant'];
@@ -147,6 +145,7 @@ switch ($action) {
             json_response('error', 'Ruang budidaya tidak ditemukan.', null, 404);
         }
 
+        // Validasi kuota maks_perangkat milik tenant pemilik ruang tujuan
         $targetTenantId = (int) $ruang['id_tenant'];
         $quota          = get_tenant_active_quota($conn, $targetTenantId);
         $maksPerangkat  = (int) ($quota['maks_perangkat'] ?? 1);
@@ -187,7 +186,7 @@ switch ($action) {
             $idPerangkat = (int) $conn->insert_id;
             $stmtP->close();
 
-            // Tambahkan paket 2 aktuator bawaan (mist & kipas)
+            // Buat pasangan aktuator standar (mist GPIO 26 & kipas GPIO 27) dalam satu transaksi
             $namaMist  = 'Pengabut Embun - ' . $ruang['nama_ruang'];
             $namaKipas = 'Kipas Sirkulasi - ' . $ruang['nama_ruang'];
 
@@ -261,7 +260,7 @@ switch ($action) {
             json_response('error', 'Ruang tujuan tidak ditemukan.', null, 404);
         }
 
-        // Pastikan perangkat dan ruang tujuan milik tenant yang sedang login
+        // Cegah relokasi perangkat lintas tenant oleh role petani
         if ($role === 'petani') {
             if ((int) $devRow['id_tenant'] !== $idTenant || (int) $roomRow['id_tenant'] !== $idTenant) {
                 json_response('error', 'Akses ditolak! Anda hanya dapat memindahkan perangkat antar ruang milik kebun Anda sendiri.', null, 403);

@@ -1,7 +1,4 @@
--- ============================================================================
--- DATABASE: db_tiramku (v3.1 — Multi-Tenant SaaS Final, 13 Entitas 3NF)
--- Sistem Monitoring & Otomasi Budidaya Jamur Tiram Berbasis IoT
--- ============================================================================
+-- Skema database db_tiramku (13 tabel 3NF Multi-Tenant SaaS)
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -10,7 +7,7 @@ SET time_zone = "+07:00";
 CREATE DATABASE IF NOT EXISTS `db_tiramku` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `db_tiramku`;
 
--- Hapus tabel jika sudah ada (urutan memperhatikan Foreign Key)
+-- Urutan drop mengikuti ketergantungan foreign key
 DROP TABLE IF EXISTS `notifikasi_peringatan`;
 DROP TABLE IF EXISTS `log_aktivitas_aktuator`;
 DROP TABLE IF EXISTS `aktuator`;
@@ -25,9 +22,6 @@ DROP TABLE IF EXISTS `langganan_tenant`;
 DROP TABLE IF EXISTS `tenants`;
 DROP TABLE IF EXISTS `paket_langganan`;
 
--- ============================================================================
--- 1. TABEL MASTER: paket_langganan
--- ============================================================================
 CREATE TABLE `paket_langganan` (
   `id_paket` INT AUTO_INCREMENT PRIMARY KEY,
   `nama_paket` VARCHAR(50) NOT NULL,
@@ -36,9 +30,6 @@ CREATE TABLE `paket_langganan` (
   `maks_perangkat` INT NOT NULL
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 2. TABEL MASTER: tenants (Identitas Mitra Kebun)
--- ============================================================================
 CREATE TABLE `tenants` (
   `id_tenant` INT AUTO_INCREMENT PRIMARY KEY,
   `nama_usaha` VARCHAR(100) NOT NULL,
@@ -47,9 +38,6 @@ CREATE TABLE `tenants` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 3. TABEL TRANSAKSI: langganan_tenant (Billing & Bukti Transfer)
--- ============================================================================
 CREATE TABLE `langganan_tenant` (
   `id_langganan` INT AUTO_INCREMENT PRIMARY KEY,
   `id_tenant` INT NOT NULL,
@@ -64,9 +52,6 @@ CREATE TABLE `langganan_tenant` (
   CONSTRAINT `fk_langganan_paket` FOREIGN KEY (`id_paket`) REFERENCES `paket_langganan`(`id_paket`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 4. TABEL PENGGUNA: users
--- ============================================================================
 CREATE TABLE `users` (
   `id_user` INT AUTO_INCREMENT PRIMARY KEY,
   `id_tenant` INT NOT NULL,
@@ -78,9 +63,6 @@ CREATE TABLE `users` (
   CONSTRAINT `fk_users_tenant` FOREIGN KEY (`id_tenant`) REFERENCES `tenants`(`id_tenant`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 5. TABEL LOKASI: ruang_budidaya
--- ============================================================================
 CREATE TABLE `ruang_budidaya` (
   `id_ruang` INT AUTO_INCREMENT PRIMARY KEY,
   `id_tenant` INT NOT NULL,
@@ -91,9 +73,7 @@ CREATE TABLE `ruang_budidaya` (
   CONSTRAINT `fk_ruang_tenant` FOREIGN KEY (`id_tenant`) REFERENCES `tenants`(`id_tenant`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 6. TABEL PARAMETER OTOMASI: konfigurasi_iklim (Relasi 1:1 dengan Ruang)
--- ============================================================================
+-- Relasi 1:1 dengan ruang_budidaya (id_ruang UNIQUE)
 CREATE TABLE `konfigurasi_iklim` (
   `id_konfigurasi` INT AUTO_INCREMENT PRIMARY KEY,
   `id_ruang` INT NOT NULL UNIQUE,
@@ -105,9 +85,6 @@ CREATE TABLE `konfigurasi_iklim` (
   CONSTRAINT `fk_konfigurasi_ruang` FOREIGN KEY (`id_ruang`) REFERENCES `ruang_budidaya`(`id_ruang`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 7. TABEL BUDIDAYA: batch_baglog
--- ============================================================================
 CREATE TABLE `batch_baglog` (
   `id_batch` INT AUTO_INCREMENT PRIMARY KEY,
   `id_ruang` INT NOT NULL,
@@ -119,9 +96,6 @@ CREATE TABLE `batch_baglog` (
   CONSTRAINT `fk_batch_ruang` FOREIGN KEY (`id_ruang`) REFERENCES `ruang_budidaya`(`id_ruang`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 8. TABEL PRODUKSI: riwayat_panen
--- ============================================================================
 CREATE TABLE `riwayat_panen` (
   `id_panen` INT AUTO_INCREMENT PRIMARY KEY,
   `id_batch` INT NOT NULL,
@@ -134,9 +108,6 @@ CREATE TABLE `riwayat_panen` (
   CONSTRAINT `fk_panen_user` FOREIGN KEY (`id_user`) REFERENCES `users`(`id_user`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 9. TABEL HARDWARE IOT: perangkat_iot
--- ============================================================================
 CREATE TABLE `perangkat_iot` (
   `id_perangkat` INT AUTO_INCREMENT PRIMARY KEY,
   `id_ruang` INT NOT NULL,
@@ -148,9 +119,6 @@ CREATE TABLE `perangkat_iot` (
   CONSTRAINT `fk_perangkat_ruang` FOREIGN KEY (`id_ruang`) REFERENCES `ruang_budidaya`(`id_ruang`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 10. TABEL TELEMETRI: log_sensor
--- ============================================================================
 CREATE TABLE `log_sensor` (
   `id_log` INT AUTO_INCREMENT PRIMARY KEY,
   `id_perangkat` INT NOT NULL,
@@ -161,9 +129,6 @@ CREATE TABLE `log_sensor` (
   CONSTRAINT `fk_sensor_perangkat` FOREIGN KEY (`id_perangkat`) REFERENCES `perangkat_iot`(`id_perangkat`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 11. TABEL OUTPUT IOT: aktuator
--- ============================================================================
 CREATE TABLE `aktuator` (
   `id_aktuator` INT AUTO_INCREMENT PRIMARY KEY,
   `id_perangkat` INT NOT NULL,
@@ -173,9 +138,6 @@ CREATE TABLE `aktuator` (
   CONSTRAINT `fk_aktuator_perangkat` FOREIGN KEY (`id_perangkat`) REFERENCES `perangkat_iot`(`id_perangkat`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 12. TABEL AUDIT KONTROL: log_aktivitas_aktuator
--- ============================================================================
 CREATE TABLE `log_aktivitas_aktuator` (
   `id_aktivitas` INT AUTO_INCREMENT PRIMARY KEY,
   `id_aktuator` INT NOT NULL,
@@ -187,9 +149,6 @@ CREATE TABLE `log_aktivitas_aktuator` (
   CONSTRAINT `fk_log_user` FOREIGN KEY (`id_user`) REFERENCES `users`(`id_user`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 13. TABEL PERINGATAN DINI: notifikasi_peringatan
--- ============================================================================
 CREATE TABLE `notifikasi_peringatan` (
   `id_notifikasi` INT AUTO_INCREMENT PRIMARY KEY,
   `id_perangkat` INT NOT NULL,
@@ -200,11 +159,7 @@ CREATE TABLE `notifikasi_peringatan` (
   CONSTRAINT `fk_notif_perangkat` FOREIGN KEY (`id_perangkat`) REFERENCES `perangkat_iot`(`id_perangkat`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- DATA AWAL (SEEDER UNTUK TESTING & DEMO)
--- Password default untuk semua akun dummy di bawah adalah: password123
--- ============================================================================
-
+-- Data awal (password default seluruh akun demo: password)
 INSERT INTO `paket_langganan` (`id_paket`, `nama_paket`, `harga_bulanan`, `maks_ruang`, `maks_perangkat`) VALUES
 (1, 'Starter Kebun', 150000, 1, 1),
 (2, 'Pro Agritech', 350000, 5, 5),

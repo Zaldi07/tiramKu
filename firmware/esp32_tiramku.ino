@@ -1,16 +1,7 @@
 /*
- * ============================================================================
- * TiramKu v3.1 — Firmware ESP32 Plug-and-Play (Multi-Tenant SaaS IoT)
- * ============================================================================
- * Pin Hardware Terkunci:
- *   - Sensor DHT22       : GPIO 4
- *   - Relay Pengabut/Mist: GPIO 26 (Active HIGH; ubah LOW jika relay active-low)
- *   - Relay Kipas        : GPIO 27 (Active HIGH; ubah LOW jika relay active-low)
- *
- * Library Arduino IDE yang dibutuhkan:
- *   - DHT sensor library (by Adafruit)
- *   - WiFi & HTTPClient (bawaan ESP32 Board Package)
- * ============================================================================
+ * Firmware ESP32 TiramKu
+ * Pinout: DHT22 (GPIO 4), Relay Mist (GPIO 26), Relay Kipas (GPIO 27)
+ * Mendukung konfigurasi WiFi & API Key via Web Serial (115200 baud) ke memori NVS.
  */
 
 #include <WiFi.h>
@@ -18,14 +9,12 @@
 #include <Preferences.h>
 #include "DHT.h"
 
-// Nilai default (otomatis tertimpa jika sudah diisi lewat Web Serial / USB)
 const char* DEFAULT_SSID     = "NAMA_WIFI_ANDA";
 const char* DEFAULT_PASSWORD = "PASSWORD_WIFI_ANDA";
 const char* DEFAULT_URL      = "http://192.168.1.10/tiramKu/api/iot_telemetry.php";
 const char* DEFAULT_SN       = "ESP32-TIRAM-01";
 const char* DEFAULT_API_KEY  = "tk_live_98a7b6c5d4e3f2a10987654321fedcba";
 
-// Variabel aktif yang dimuat dari memori permanen NVS (Preferences)
 Preferences prefs;
 String cfgSsid;
 String cfgPass;
@@ -34,19 +23,18 @@ String cfgSn;
 String cfgApiKey;
 String serialBuf = "";
 
-// 4. Definisi Pin Hardware (Plug-and-Play Lock)
 #define PIN_DHT     4
 #define DHT_TYPE    DHT22
 #define PIN_MIST    26
 #define PIN_KIPAS   27
 
-// Ubah ke LOW jika modul relay Anda bertipe Active-Low
+// Ubah ke LOW jika modul relay bertipe Active-Low
 #define RELAY_ON    HIGH
 #define RELAY_OFF   LOW
 
 DHT dht(PIN_DHT, DHT_TYPE);
 unsigned long lastSendMs = 0;
-const unsigned long SEND_INTERVAL_MS = 3000; // Kirim tiap 3 detik
+const unsigned long SEND_INTERVAL_MS = 3000;
 
 void loadConfig() {
   prefs.begin("tiramku", true);
@@ -118,7 +106,7 @@ void handleSerialProvisioning() {
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
   if (cfgSsid.length() == 0 || cfgSsid == "NAMA_WIFI_ANDA") {
-    Serial.println("[WiFi] SSID belum diatur. Colok USB & kirim config dari dashboard TiramKu.");
+    Serial.println("[WiFi] SSID belum diatur. Kirim konfigurasi via USB dari dashboard.");
     return;
   }
   Serial.print("[WiFi] Menghubungkan ke ");
@@ -126,7 +114,7 @@ void connectWiFi() {
   WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());
   int retry = 0;
   while (WiFi.status() != WL_CONNECTED && retry < 20) {
-    handleSerialProvisioning(); // Tetap dengarkan USB saat mencoba WiFi
+    handleSerialProvisioning();
     delay(500);
     Serial.print(".");
     retry++;
@@ -135,7 +123,7 @@ void connectWiFi() {
     Serial.print("\n[WiFi] Terhubung! IP: ");
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println("\n[WiFi] Gagal terhubung, akan mencoba ulang...");
+    Serial.println("\n[WiFi] Gagal terhubung, mencoba ulang...");
   }
 }
 
@@ -171,7 +159,7 @@ void loop() {
   float suhu       = dht.readTemperature();
 
   if (isnan(kelembapan) || isnan(suhu)) {
-    Serial.println("[DHT22] Gagal membaca sensor! Periksa kabel GPIO 4.");
+    Serial.println("[DHT22] Gagal membaca sensor pada GPIO 4.");
     return;
   }
 
@@ -189,9 +177,9 @@ void loop() {
   if (httpCode == 200) {
     String resp = http.getString();
     resp.trim();
-    Serial.printf("[OK] Suhu: %.1fC | Lembap: %.1f%% | Respon Relay: %s\n", suhu, kelembapan, resp.c_str());
+    Serial.printf("[OK] Suhu: %.1fC | Lembap: %.1f%% | Relay: %s\n", suhu, kelembapan, resp.c_str());
 
-    // Parse respons teks polos "mist,kipas" (contoh: "1,0")
+    // Format respons server: "mist,kipas" (1 = ON, 0 = OFF)
     int commaIdx = resp.indexOf(',');
     if (commaIdx > 0) {
       int mistState  = resp.substring(0, commaIdx).toInt();

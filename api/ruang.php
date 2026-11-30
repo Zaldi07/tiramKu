@@ -1,5 +1,4 @@
 <?php
-// CRUD Ruang Budidaya & Konfigurasi Iklim (khusus Petani, cek kuota maks_ruang)
 require_once __DIR__ . '/../config/session_guard.php';
 require_role('petani');
 
@@ -34,7 +33,6 @@ if ($method === 'GET') {
     $rooms = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
 
-    // Ambil perangkat & aktuator di masing-masing ruang
     foreach ($rooms as &$rm) {
         $idR = (int) $rm['id_ruang'];
         $stmtD = $conn->prepare("
@@ -78,7 +76,7 @@ $action = $input['action'] ?? '';
 
 switch ($action) {
     case 'create':
-        // Cek batas kuota ruang sesuai paket langganan aktif
+        // Batasi pembuatan ruang baru berdasarkan kuota maks_ruang pada paket aktif
         $stmtCnt = $conn->prepare("SELECT COUNT(*) AS total FROM ruang_budidaya WHERE id_tenant = ?");
         $stmtCnt->bind_param('i', $idTenant);
         $stmtCnt->execute();

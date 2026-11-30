@@ -1,5 +1,4 @@
 <?php
-// CRUD Riwayat Panen, kalkulasi BE%, dan ekspor CSV (khusus Petani)
 require_once __DIR__ . '/../config/session_guard.php';
 require_role('petani');
 
@@ -7,7 +6,6 @@ $method   = $_SERVER['REQUEST_METHOD'];
 $idTenant = (int) $_SESSION['id_tenant'];
 $idUser   = (int) $_SESSION['id_user'];
 
-// Download laporan panen dalam format CSV
 if ($method === 'GET' && ($_GET['action'] ?? '') === 'export_csv') {
     $sqlCsv = "
         SELECT
@@ -86,7 +84,7 @@ if ($method === 'GET') {
     $batches = $stmtB->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmtB->close();
 
-    // Hitung total per grade dan persentase Biological Efficiency (BE%)
+    // Kalkulasi Biological Efficiency (BE%) dari rasio berat panen terhadap estimasi berat kering baglog produktif (0.25 kg/baglog)
     $grades = ['A' => 0.0, 'B' => 0.0, 'C' => 0.0];
     foreach ($rows as $r) {
         $grades[$r['grade_kualitas']] += (float) $r['berat_bersih_kg'];

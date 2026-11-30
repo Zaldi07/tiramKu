@@ -1,5 +1,4 @@
 <?php
-// Handle login, registrasi mitra (+ upload bukti transfer), logout, dan profil
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -124,7 +123,7 @@ switch ($action) {
         }
         $stmtChk->close();
 
-        // Validasi file bukti transfer (JPG/PNG/WEBP, maksimal 2 MB)
+        // Validasi MIME asli dan batas ukuran 2 MB untuk file bukti transfer
         if (!isset($_FILES['bukti_transfer']) || $_FILES['bukti_transfer']['error'] !== UPLOAD_ERR_OK) {
             json_response('error', 'File gambar bukti transfer wajib diunggah.', null, 422);
         }

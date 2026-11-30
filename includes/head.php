@@ -34,13 +34,14 @@ $pageTitle = $pageTitle ?? 'TiramKu — Monitoring & Otomasi Jamur Tiram';
             },
           },
           boxShadow: {
-            card: '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.02)',
-            drawer: '-10px 0 30px rgba(15, 23, 42, 0.08)',
+            card: '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+            drawer: '-8px 0 24px rgba(15, 23, 42, 0.08)',
           },
         },
       },
     };
   </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="../assets/css/custom.css" />
 </head>
