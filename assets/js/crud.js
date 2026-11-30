@@ -174,3 +174,141 @@ async function submitPindahRuang(e) {
     showToast(err.message, 'error');
   }
 }
+
+// ============================================================================
+// ADMIN & PETANI: Kirim Config (API Key, URL & WiFi) ke ESP32 via Web Serial USB
+// ============================================================================
+function openUsbConfigDrawer(device) {
+  const serialSupported = 'serial' in navigator;
+  const defaultApiUrl = `${window.location.origin}${window.location.pathname.replace(/\/pages\/.*$/, '/api/iot_telemetry.php')}`;
+
+  const html = `
+    <form onsubmit="submitUsbConfig(event)" class="space-y-4">
+      ${!serialSupported ? `
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+          Browser ini belum mendukung <strong>Web Serial API</strong>. Gunakan <strong>Google Chrome / Microsoft Edge</strong> dan akses melalui <code>http://localhost</code> atau <code>https://</code>.
+        </div>
+      ` : ''}
+
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+        <p class="text-slate-500">Target Perangkat</p>
+        <p class="text-sm font-bold text-slate-900 tabular-nums">${escapeHtml(device.serial_number)}</p>
+        <p class="font-mono text-[11px] text-emerald-700 break-all">${escapeHtml(device.api_key)}</p>
+      </div>
+
+      <input type="hidden" name="serial_number" value="${escapeHtml(device.serial_number)}" />
+      <input type="hidden" name="api_key" value="${escapeHtml(device.api_key)}" />
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama WiFi (SSID)</label>
+        <input type="text" name="ssid" required placeholder="Contoh: WiFi_Kumbung_Utara" class="w-full h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 text-sm focus:border-emerald-500 focus:bg-white outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password WiFi</label>
+        <input type="password" name="pass" placeholder="Kosongkan jika WiFi tanpa password" class="w-full h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 text-sm focus:border-emerald-500 focus:bg-white outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1.5">URL Server Telemetry</label>
+        <input type="url" name="server_url" value="${escapeHtml(defaultApiUrl)}" required class="w-full h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono focus:border-emerald-500 focus:bg-white outline-none" />
+        <p class="text-[11px] text-slate-400 mt-1">Ganti <code>localhost</code> dengan IPv4 PC server (misal <code>192.168.1.10</code>) agar ESP32 bisa terhubung lewat WiFi.</p>
+      </div>
+
+      <div id="usbLogBox" class="hidden p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px] space-y-1 max-h-36 overflow-y-auto"></div>
+
+      <div class="pt-3 border-t border-slate-200 flex gap-2">
+        <button type="button" onclick="closeDrawer()" class="px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-600">Tutup</button>
+        <button type="submit" id="btnKirimUsb" ${!serialSupported ? 'disabled' : ''} class="flex-1 py-2.5 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-bold">Hubungkan USB &amp; Kirim Config</button>
+      </div>
+    </form>
+  `;
+  openDrawer('Kirim Config ESP32 via USB', html, 'Web Serial Provisioning (115200 baud)');
+}
+
+async function submitUsbConfig(e) {
+  e.preventDefault();
+  if (!('serial' in navigator)) {
+    showToast('Browser tidak mendukung Web Serial API.', 'error');
+    return;
+  }
+
+  const fd = new FormData(e.target);
+  const btn = document.getElementById('btnKirimUsb');
+  const logBox = document.getElementById('usbLogBox');
+  const appendLog = (msg) => {
+    logBox.classList.remove('hidden');
+    logBox.innerHTML += `<div>&gt; ${escapeHtml(msg)}</div>`;
+    logBox.scrollTop = logBox.scrollHeight;
+  };
+  logBox.innerHTML = '';
+
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  let port, writer, reader;
+
+  try {
+    btn.disabled = true;
+    appendLog('Pilih port COM ESP32 pada popup browser...');
+    port = await navigator.serial.requestPort();
+
+    appendLog('Membuka koneksi serial (115200 baud)...');
+    await port.open({ baudRate: 115200 });
+
+    const encoder = new TextEncoder();
+    writer = port.writable.getWriter();
+
+    const commands = [
+      `SET_SSID=${fd.get('ssid')}`,
+      `SET_PASS=${fd.get('pass') || ''}`,
+      `SET_URL=${fd.get('server_url')}`,
+      `SET_SN=${fd.get('serial_number')}`,
+      `SET_KEY=${fd.get('api_key')}`,
+      'SAVE_CFG',
+    ];
+
+    appendLog('Mengirim konfigurasi WiFi & API Key...');
+    for (const cmd of commands) {
+      await writer.write(encoder.encode(cmd + '\n'));
+      await sleep(70);
+    }
+
+    appendLog('Menunggu konfirmasi penyimpanan dari ESP32...');
+    const decoder = new TextDecoder();
+    reader = port.readable.getReader();
+    let buffer = '';
+    let saved = false;
+    const deadline = Date.now() + 3000;
+
+    while (Date.now() < deadline) {
+      const result = await Promise.race([
+        reader.read(),
+        sleep(500).then(() => ({ timeout: true })),
+      ]);
+      if (result.timeout) continue;
+      if (result.done) break;
+      buffer += decoder.decode(result.value, { stream: true });
+      if (buffer.includes('OK_SAVED')) {
+        saved = true;
+        break;
+      }
+    }
+
+    if (saved) {
+      appendLog('OK_SAVED — Config tersimpan di NVS, ESP32 sedang restart!');
+      showToast('Config berhasil dikirim ke ESP32 via USB!');
+    } else {
+      appendLog('Config terkirim. Jika ESP32 tidak merespons, pastikan firmware v3.1 sudah ter-upload.');
+      showToast('Config dikirim. Periksa Serial Monitor jika belum terhubung.');
+    }
+  } catch (err) {
+    if (err.name !== 'NotFoundError') {
+      appendLog(`Error: ${err.message}`);
+      showToast(err.message, 'error');
+    }
+  } finally {
+    try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch (_) {}
+    try { if (writer) { writer.releaseLock(); } } catch (_) {}
+    try { if (port) { await port.close(); } } catch (_) {}
+    btn.disabled = false;
+  }
+}
