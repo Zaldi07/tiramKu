@@ -94,7 +94,7 @@ function updateClimateChart(series) {
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, font: { family: 'Plus Jakarta Sans', size: 11 } } },
+          legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, font: { family: 'Inter', size: 11 } } },
           tooltip: { backgroundColor: '#FFFFFF', titleColor: '#0F172A', bodyColor: '#334155', borderColor: '#E2E8F0', borderWidth: 1, padding: 10 },
         },
         scales: {
