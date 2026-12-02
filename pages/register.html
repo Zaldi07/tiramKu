@@ -34,30 +34,30 @@
           <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center text-white">
             <i data-lucide="sprout" class="w-4 h-4"></i>
           </div>
-          <span class="text-base font-bold tracking-tight text-slate-900">TiramKu</span>
+          <span class="text-lg font-bold tracking-tight text-slate-900">TiramKu</span>
         </a>
         <a href="login.html" class="text-xs font-semibold text-brand hover:underline">Sudah punya akun? Masuk</a>
       </div>
 
       <div class="w-full max-w-[560px] mx-auto my-auto py-4 space-y-5">
         <div class="space-y-1">
-          <h1 class="text-xl font-bold tracking-tight text-slate-900">Pendaftaran Mitra Kebun</h1>
-          <p class="text-xs text-slate-500">Lengkapi data kebun, pilih paket langganan, dan unggah bukti transfer.</p>
+          <h1 class="text-2xl font-bold text-center text-slate-900">Pendaftaran Mitra Kebun</h1>
+          <p class="text-sm text-center">Lengkapi data kebun, pilih paket langganan, dan unggah bukti transfer.</p>
         </div>
 
         <!-- Minimal Underline Stepper -->
         <div class="grid grid-cols-3 gap-4 border-b border-slate-200">
           <div id="stepTab1" class="flex items-center gap-2 pb-2.5 border-b-2 border-brand transition">
             <span id="stepDot1" class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center bg-brand text-white shrink-0">1</span>
-            <span id="stepLabel1" class="text-xs font-semibold text-slate-900">Data Kebun</span>
+            <span id="stepLabel1" class="text-sm font-semibold text-slate-900">Data Kebun</span>
           </div>
           <div id="stepTab2" class="flex items-center gap-2 pb-2.5 border-b-2 border-transparent transition">
             <span id="stepDot2" class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center bg-slate-100 text-slate-500 shrink-0">2</span>
-            <span id="stepLabel2" class="text-xs font-medium text-slate-400">Pilih Paket</span>
+            <span id="stepLabel2" class="text-sm font-medium text-slate-400">Pilih Paket</span>
           </div>
           <div id="stepTab3" class="flex items-center gap-2 pb-2.5 border-b-2 border-transparent transition">
             <span id="stepDot3" class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center bg-slate-100 text-slate-500 shrink-0">3</span>
-            <span id="stepLabel3" class="text-xs font-medium text-slate-400">Pembayaran</span>
+            <span id="stepLabel3" class="text-sm font-medium text-slate-400">Pembayaran</span>
           </div>
         </div>
 
@@ -69,31 +69,49 @@
           <div id="registerStep1" class="space-y-3.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Pemilik</label>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap Pemilik</label>
                 <input type="text" name="nama_lengkap" required placeholder="Nama lengkap pemilik kebun" class="w-full h-10 bg-white" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp / HP</label>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">No. WhatsApp / HP</label>
                 <input type="text" name="no_hp" required placeholder="08xxxxxxxxxx" class="w-full h-10 bg-white tabular-nums" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Usaha / Kebun</label>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Usaha / Kebun</label>
                 <input type="text" name="nama_usaha" required placeholder="Nama usaha budidaya jamur" class="w-full h-10 bg-white" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Username Login</label>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Username Login</label>
                 <input type="text" name="username" required placeholder="Buat username login" class="w-full h-10 bg-white" />
               </div>
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Kebun</label>
-              <textarea name="alamat_kebun" rows="2" required placeholder="Masukkan alamat lokasi kumbung budidaya" class="w-full bg-white"></textarea>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Alamat Lengkap Kebun</label>
+              <textarea name="alamat_kebun" rows="2" required placeholder="Masukkan alamat lokasi kumbung budidaya" class="w-full px-3 py-2 bg-white"></textarea>
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Password Akun (min. 6 karakter)</label>
-              <input type="password" name="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full h-10 bg-white" />
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Password Akun (min. 6 karakter)</label>
+              <div class="relative">
+                <input
+                  id="registerPassword"
+                  type="password"
+                  name="password"
+                  required
+                  minlength="6"
+                  placeholder="Minimal 6 karakter"
+                  class="w-full h-10 pl-3.5 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:border-emerald-500"
+                />
+                <button
+                  id="toggleRegisterPasswordBtn"
+                  type="button"
+                  aria-label="Tampilkan atau sembunyikan password"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-1 text-slate-400 hover:text-slate-600 transition"
+                >
+                  <i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>
+                </button>
+              </div>
             </div>
 
             <div class="pt-1">
@@ -111,7 +129,7 @@
             </div>
 
             <div class="flex gap-2.5">
-              <button type="button" onclick="goToRegisterStep(1)" class="px-4 h-11 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5">
+              <button type="button" onclick="goToRegisterStep(1)" class="px-4 h-11 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text- font-semibold text-slate-700 inline-flex items-center gap-1.5">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                 <span>Kembali</span>
               </button>
@@ -123,38 +141,77 @@
           </div>
 
           <!-- Step 3: Pembayaran & Upload Bukti -->
+          <!-- Step 3: Pembayaran & Upload Bukti -->
           <div id="registerStep3" class="hidden space-y-4">
-            <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-slate-700 space-y-2">
-              <div class="flex items-center justify-between gap-2 pb-2 border-b border-emerald-200/70">
-                <span class="text-emerald-800 font-medium">Paket Dipilih</span>
-                <span id="selectedPaketSummary" class="font-bold text-slate-900 tabular-nums">-</span>
+            <div class="relative mt-3 pt-4 pb-3.5 px-4 rounded-xl bg-[#F0FDF4] border border-emerald-300 text-slate-700 space-y-2.5">
+              <!-- Badge mengambang di pojok kiri atas -->
+              <span class=" -top-2.5 left-3.5 absolute inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#16A34A] text-white text-[11px] font-semibold">
+                <i data-lucide="check" class="w-3 h-3"></i>
+                <span>Paket dipilih</span>
+              </span>
+
+              <!-- Baris Nama Paket & Harga -->
+              <div class="flex items-baseline justify-between gap-3 pb-2.5 border-b border-emerald-200/80">
+                <span id="selectedPaketName" class="text-base sm:text-lg font-bold text-[#15803D]">Starter Kebun</span>
+                <span id="selectedPaketPrice" class="text-lg sm:text-xl font-extrabold text-[#15803D] tabular-nums">Rp 150.000</span>
               </div>
-              <p class="font-semibold text-slate-900">Transfer ke BCA 1234567890 a.n. TiramKu Agritech</p>
-              <p class="text-slate-600">Unggah bukti transfer untuk proses verifikasi aktivasi akun dan ruang kumbung awal.</p>
+
+              <!-- Info Rekening & Instruksi -->
+              <div class="space-y-1 text-xs">
+                <p class="font-bold text-slate-900">Transfer ke BCA 1234567890 a.n. TiramKu Agritech</p>
+                <p class="text-slate-600 leading-relaxed">Unggah bukti transfer untuk proses verifikasi aktivasi akun dan ruang kumbung awal.</p>
+              </div>
             </div>
 
+            <!-- Area Upload Bukti Transfer -->
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Upload Bukti Transfer (JPG/PNG/WEBP, maks. 2 MB)</label>
-              <input type="file" name="bukti_transfer" accept="image/jpeg,image/png,image/webp" required onchange="previewBuktiTransfer(this)" class="block w-full" />
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                Upload Bukti Transfer <span class="font-normal text-slate-400">(JPG/PNG/WEBP, maks. 2 MB)</span>
+              </label>
+
+              <label class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl border border-dashed border-emerald-300 bg-[#F8FAFC] hover:bg-emerald-50/40 cursor-pointer transition">
+                <span class="px-3.5 py-1.5 rounded-lg bg-[#DCFCE7] text-[#15803D] text-xs font-semibold shrink-0">
+                  Choose File
+                </span>
+                <span id="buktiFileName" class="text-xs text-slate-500 truncate">No file chosen</span>
+                <input
+                  type="file"
+                  name="bukti_transfer"
+                  accept="image/jpeg,image/png,image/webp"
+                  required
+                  onchange="previewBuktiTransfer(this)"
+                  class="sr-only"
+                />
+              </label>
+
               <div id="buktiPreviewWrap" class="hidden mt-2.5 rounded-xl border border-slate-200 bg-slate-50 p-2">
                 <img id="buktiPreviewImg" alt="Preview Bukti" class="max-h-32 mx-auto rounded-lg object-contain" />
               </div>
             </div>
 
-            <div class="pt-1 flex gap-2.5">
-              <button type="button" onclick="goToRegisterStep(2)" class="px-4 h-11 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5">
+            <!-- Tombol Navigasi & Submit -->
+            <div class="pt-1 flex items-center gap-2.5">
+              <button
+                type="button"
+                onclick="goToRegisterStep(2)"
+                class="px-4 h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 shrink-0 transition"
+              >
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                 <span>Kembali</span>
               </button>
-              <button id="registerSubmitBtn" type="submit" class="flex-1 h-11 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition">
-                Daftar &amp; Kirim Bukti Transfer
+              <button
+                id="registerSubmitBtn"
+                type="submit"
+                class="flex-1 h-11 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold transition"
+              >
+                Daftar & Kirim Bukti Transfer
               </button>
             </div>
           </div>
-        </form>
-      </div>
 
-      <p class="text-[11px] text-slate-400">TiramKu · Multi-Tenant Agritech SaaS</p>
+      <p class="text-[11px] text-slate-400 text-left mt-auto pt-4 shrink-0">
+  TiramKu · Multi-Tenant Agritech SaaS
+</p>
     </main>
 
     <aside class="hidden lg:flex lg:col-span-5 p-4 pl-0 h-full min-h-0 bg-surface">
@@ -162,7 +219,7 @@
         <img src="../assets/img/auth-kumbung.jpg" alt="Kumbung Budidaya Jamur Tiram" class="absolute inset-0 w-full h-full object-cover" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent"></div>
         <div class="relative z-10 h-full flex flex-col justify-end p-8 text-white space-y-2">
-          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Pendaftaran Mitra</p>
+          <p class="text-xl font-semibold uppercase tracking-wider text-emerald-300">Pendaftaran Mitra</p>
           <h2 class="text-2xl font-bold leading-snug">Kelola ruang, baglog, dan panen dalam satu dashboard.</h2>
           <p class="text-xs text-slate-200/90 leading-relaxed">Akun aktif dilengkapi ruang kumbung awal serta kuota unit TiramHub sesuai paket.</p>
         </div>
@@ -174,6 +231,22 @@
   <script>
     if (window.lucide) window.lucide.createIcons();
     loadPaketOptions();
+
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('#toggleRegisterPasswordBtn');
+      if (!btn) return;
+
+      const input = document.getElementById('registerPassword');
+      if (!input) return;
+
+      const nextType = input.type === 'password' ? 'text' : 'password';
+      input.type = nextType;
+
+      btn.innerHTML =
+        nextType === 'text'
+          ? '<i data-lucide="eye-off" class="w-4 h-4 pointer-events-none"></i>'
+          : '<i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>';
+
+      if (window.lucide) window.lucide.createIcons();
+    });
   </script>
-</body>
-</html>
