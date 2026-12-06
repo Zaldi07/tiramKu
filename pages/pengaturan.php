@@ -23,7 +23,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
     </div>
 
     <?php if ($CURRENT_USER['role'] === 'petani' && $ACTIVE_QUOTA): ?>
-    <section class="rounded-2xl bg-emerald-900 p-6 sm:p-7 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+    <section class="rounded-2xl bg-emerald-800 p-6 sm:p-7 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
       <div class="flex items-center gap-4 sm:gap-5">
         <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-emerald-100 text-emerald-900 flex items-center justify-center text-xl sm:text-2xl font-bold shrink-0">
           <?= htmlspecialchars($initials) ?>
@@ -63,7 +63,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <form onsubmit="submitProfile(event)" class="bg-white rounded-xl border border-slate-200 shadow-card p-6 space-y-4">
-        <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">Profil Pengguna & Usaha</h2>
+        <h2 class="text-xl font-bold text-slate-900 pb-2 border-b border-slate-100">Profil Pengguna & Usaha</h2>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
           <input type="text" name="nama_lengkap" required value="<?= htmlspecialchars($CURRENT_USER['nama_lengkap']) ?>" class="w-full h-10" />
@@ -78,13 +78,13 @@ require_once __DIR__ . '/../includes/sidebar.php';
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Kebun</label>
-          <textarea name="alamat_kebun" rows="2" class="w-full"><?= htmlspecialchars($CURRENT_USER['alamat_kebun']) ?></textarea>
+          <textarea name="alamat_kebun" rows="2" class="w-full px-3 py-2"><?= htmlspecialchars($CURRENT_USER['alamat_kebun']) ?></textarea>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold transition">Simpan Perubahan Profil</button>
       </form>
 
       <form onsubmit="submitPassword(event)" class="bg-white rounded-xl border border-slate-200 shadow-card p-6 space-y-4 h-fit">
-        <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">Ubah Password</h2>
+        <h2 class="text-xl font-bold text-slate-900 pb-2 border-b border-slate-100">Ubah Password</h2>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Password Lama</label>
           <input type="password" name="old_password" required class="w-full h-10" />
@@ -93,7 +93,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
           <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru (min. 6 karakter)</label>
           <input type="password" name="new_password" required minlength="6" class="w-full h-10" />
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Perbarui Password</button>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold transition">Perbarui Password</button>
       </form>
     </div>
   </main>
