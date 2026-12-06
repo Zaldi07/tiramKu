@@ -52,6 +52,19 @@ function toggleNotifDropdown() {
   const dd = document.getElementById('notifDropdown');
   const btn = document.getElementById('notifBellBtn');
   if (!dd) return;
+  document.getElementById('userMenuDropdown')?.classList.add('hidden');
+  document.getElementById('userMenuBtn')?.setAttribute('aria-expanded', 'false');
+  const willOpen = dd.classList.contains('hidden');
+  dd.classList.toggle('hidden', !willOpen);
+  btn?.setAttribute('aria-expanded', String(willOpen));
+}
+
+function toggleUserDropdown() {
+  const dd = document.getElementById('userMenuDropdown');
+  const btn = document.getElementById('userMenuBtn');
+  if (!dd) return;
+  document.getElementById('notifDropdown')?.classList.add('hidden');
+  document.getElementById('notifBellBtn')?.setAttribute('aria-expanded', 'false');
   const willOpen = dd.classList.contains('hidden');
   dd.classList.toggle('hidden', !willOpen);
   btn?.setAttribute('aria-expanded', String(willOpen));
@@ -100,6 +113,12 @@ document.addEventListener('DOMContentLoaded', () => {
       dd.classList.add('hidden');
       btn?.setAttribute('aria-expanded', 'false');
     }
+    const uDd = document.getElementById('userMenuDropdown');
+    const uBtn = document.getElementById('userMenuBtn');
+    if (uDd && !uDd.classList.contains('hidden') && !uDd.contains(e.target) && !uBtn?.contains(e.target)) {
+      uDd.classList.add('hidden');
+      uBtn?.setAttribute('aria-expanded', 'false');
+    }
   });
 
   // Gesture swipe-left untuk menutup drawer di layar sentuh
@@ -119,5 +138,6 @@ document.addEventListener('keydown', (e) => {
     if (isMobileSidebarOpen()) toggleMobileSidebar(false);
     if (typeof closeDrawer === 'function') closeDrawer();
     document.getElementById('notifDropdown')?.classList.add('hidden');
+    document.getElementById('userMenuDropdown')?.classList.add('hidden');
   }
 });

@@ -261,6 +261,19 @@ if ($method === 'GET') {
 
         $quota = get_tenant_active_quota($conn, $idTenant);
 
+        // Jika belum ada yang lunas (misal masih pending), ambil info paket dari transaksi terakhir
+        $lastTrx = null;
+        if (!$quota) {
+            $lastTrx = $conn->query("
+                SELECT l.id_paket, p.nama_paket, p.maks_ruang, p.maks_perangkat
+                FROM langganan_tenant l
+                INNER JOIN paket_langganan p ON p.id_paket = l.id_paket
+                WHERE l.id_tenant = $idTenant
+                ORDER BY l.id_langganan DESC
+                LIMIT 1
+            ")->fetch_assoc();
+        }
+
         $t['jml_ruang']      = (int) $cntRuang['total'];
         $t['jml_perangkat']  = (int) $cntDevice['total'];
         $t['id_langganan']   = $quota['id_langganan'] ?? null;
@@ -268,11 +281,11 @@ if ($method === 'GET') {
         $t['tgl_mulai']      = $quota['tgl_mulai'] ?? null;
         $t['tgl_berakhir']   = $quota['tgl_berakhir'] ?? null;
         $t['sisa_hari']      = $quota ? (int) floor((strtotime($quota['tgl_berakhir']) - $todayTs) / 86400) : null;
-        $t['id_paket']       = $quota['id_paket'] ?? null;
-        $t['nama_paket']     = $quota['nama_paket'] ?? null;
+        $t['id_paket']       = $quota['id_paket'] ?? ($lastTrx['id_paket'] ?? null);
+        $t['nama_paket']     = $quota['nama_paket'] ?? ($lastTrx['nama_paket'] ?? null);
         $t['harga_bulanan']  = $quota['harga_bulanan'] ?? null;
-        $t['maks_ruang']     = $quota['maks_ruang'] ?? null;
-        $t['maks_perangkat'] = $quota['maks_perangkat'] ?? null;
+        $t['maks_ruang']     = $quota['maks_ruang'] ?? ($lastTrx['maks_ruang'] ?? null);
+        $t['maks_perangkat'] = $quota['maks_perangkat'] ?? ($lastTrx['maks_perangkat'] ?? null);
     }
     unset($t);
 

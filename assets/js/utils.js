@@ -110,16 +110,15 @@ function copyText(text, label = 'Teks') {
 }
 
 const PILL_TONES = {
-  emerald: 'bg-emerald-100 text-emerald-800',
-  amber: 'bg-amber-100 text-amber-800',
-  red: 'bg-red-100 text-red-700',
+  emerald: 'bg-emerald-100 text-emerald-700',
+  amber: 'bg-amber-100 text-amber-700',
+  red: 'bg-red-100 text-red-600',
   slate: 'bg-slate-100 text-slate-700',
-  sky: 'bg-sky-100 text-sky-800',
+  sky: 'bg-sky-100 text-sky-700',
 };
 
-function pill(text, tone = 'slate', withDot = false) {
-  const dotColor = { emerald: 'bg-emerald-600', amber: 'bg-amber-500', red: 'bg-red-600', slate: 'bg-slate-400', sky: 'bg-sky-600' }[tone];
-  return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${PILL_TONES[tone] || PILL_TONES.slate}">${withDot ? `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>` : ''}${escapeHtml(text)}</span>`;
+function pill(text, tone = 'slate', extraClass = '') {
+  return `<span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${PILL_TONES[tone] || PILL_TONES.slate} ${extraClass}">${escapeHtml(text)}</span>`;
 }
 
 function formatTanggal(dateStr, withYear = true) {
@@ -129,22 +128,13 @@ function formatTanggal(dateStr, withYear = true) {
   return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
 }
 
-function sisaHariLabel(sisa) {
-  const n = Number(sisa);
-  if (sisa === null || sisa === undefined || Number.isNaN(n)) return { text: 'Belum ada paket', tone: 'slate' };
-  if (n < 0) return { text: `Habis ${Math.abs(n)} hari lalu`, tone: 'red' };
-  if (n === 0) return { text: 'Habis hari ini', tone: 'red' };
-  if (n <= 7) return { text: `Sisa ${n} hari`, tone: 'amber' };
-  return { text: `Sisa ${n} hari`, tone: 'emerald' };
-}
-
 function tableMessageRow(colspan, message, icon = 'inbox') {
   return `
     <tr>
-      <td colspan="${colspan}" class="py-12 px-4 text-center">
-        <div class="flex flex-col items-center gap-2 text-slate-500">
-          <span class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400"><i data-lucide="${icon}" class="w-5 h-5"></i></span>
-          <p class="text-sm">${escapeHtml(message)}</p>
+      <td colspan="${colspan}" class="py-10 px-4 text-center">
+        <div class="flex flex-col items-center gap-2 text-slate-400">
+          <i data-lucide="${icon}" class="w-5 h-5"></i>
+          <p class="text-xs font-medium text-slate-500">${escapeHtml(message)}</p>
         </div>
       </td>
     </tr>`;
@@ -156,8 +146,16 @@ function tableSkeletonRows(colspan, rows = 4) {
   `).join('');
 }
 
+const SEG_ACTIVE_CLS = ['bg-white', 'text-slate-900', 'shadow-sm'];
+const SEG_IDLE_CLS = ['text-slate-600', 'hover:text-slate-900'];
+
 function setSegmented(groupEl, value) {
-  groupEl?.querySelectorAll('.seg-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === value)));
+  groupEl?.querySelectorAll('[data-value]').forEach(b => {
+    const active = b.dataset.value === value;
+    b.setAttribute('aria-pressed', String(active));
+    b.classList.remove(...SEG_ACTIVE_CLS, ...SEG_IDLE_CLS);
+    b.classList.add(...(active ? SEG_ACTIVE_CLS : SEG_IDLE_CLS));
+  });
 }
 
 function debounce(fn, wait = 250) {

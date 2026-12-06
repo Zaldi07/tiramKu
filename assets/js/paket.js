@@ -26,8 +26,8 @@ function renderPaketTable() {
         <td class="py-3.5 px-4 text-right tabular-nums">${pill(`${p.jml_pelanggan} mitra`, Number(p.jml_pelanggan) > 0 ? 'emerald' : 'slate')}</td>
         <td class="py-3.5 px-4 text-right whitespace-nowrap">
           <div class="inline-flex gap-1.5">
-            <button type="button" onclick='openPaketDrawer(${jsonAttr(p)})' class="h-8 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
-            ${canDelete ? `<button type="button" onclick="deletePaket(${p.id_paket}, '${escapeHtml(p.nama_paket)}')" class="h-8 px-3 rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50">Hapus</button>` : ''}
+            <button type="button" onclick='openPaketDrawer(${jsonAttr(p)})' class="w-20 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
+            ${canDelete ? `<button type="button" onclick="deletePaket(${p.id_paket}, '${escapeHtml(p.nama_paket)}')" class="w-20 h-8 inline-flex items-center justify-center rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50">Hapus</button>` : ''}
           </div>
         </td>
       </tr>

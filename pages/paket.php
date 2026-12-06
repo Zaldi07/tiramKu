@@ -10,12 +10,12 @@ require_once __DIR__ . '/../includes/sidebar.php';
   <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
   <main id="mainContent" class="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7 max-w-[1440px] w-full mx-auto space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Paket Langganan</h1>
-        <p class="text-sm text-slate-500 mt-1">Atur harga bulanan dan batas kuota ruang serta unit TiramHub per paket.</p>
+        <h1 class="text-2xl font-bold text-slate-900">Paket Langganan</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Atur harga bulanan dan batas kuota ruang serta unit TiramHub per paket.</p>
       </div>
-      <button type="button" onclick="openPaketDrawer()" class="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition self-start sm:self-auto">
+      <button type="button" onclick="openPaketDrawer()" class="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
         <i data-lucide="plus" class="w-4 h-4"></i>
         <span>Tambah Paket</span>
       </button>
@@ -26,8 +26,8 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <h2 class="text-sm font-bold text-slate-900">Daftar Paket</h2>
       </div>
       <div class="overflow-x-auto">
-        <table class="data-table w-full text-left text-sm min-w-[680px]">
-          <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500 border-b border-slate-200">
+        <table class="w-full text-left text-sm min-w-[680px]">
+          <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
             <tr>
               <th class="py-3 px-4">Nama Paket</th>
               <th class="py-3 px-4 text-right">Harga / Bulan</th>
@@ -48,4 +48,4 @@ require_once __DIR__ . '/../includes/sidebar.php';
 require_once __DIR__ . '/../includes/drawer.php';
 require_once __DIR__ . '/../includes/scripts.php';
 ?>
-<script src="../assets/js/paket.js"></script>
+<script src="../assets/js/paket.js?v=<?= filemtime(__DIR__ . '/../assets/js/paket.js') ?>"></script>

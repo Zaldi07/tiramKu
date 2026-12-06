@@ -102,13 +102,7 @@ body.mobile-nav-open {
   }
 }
 
-.data-table th {
-  white-space: nowrap;
-}
-.data-table td {
-  vertical-align: middle;
-}
-
+/* Skeleton loading */
 .skeleton {
   background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
   background-size: 200% 100%;
@@ -118,33 +112,6 @@ body.mobile-nav-open {
 @keyframes skeleton-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
-}
-
-.seg-group {
-  display: inline-flex;
-  padding: 3px;
-  gap: 2px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.625rem;
-}
-.seg-btn {
-  height: 1.875rem;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  border-radius: 0.5rem;
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
-  white-space: nowrap;
-}
-.seg-btn:hover {
-  color: #0f172a;
-}
-.seg-btn[aria-pressed="true"] {
-  background: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -169,10 +136,10 @@ body.mobile-nav-open {
   background: #94a3b8;
 }
 
-/* Form controls */
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+/* Form controls (memakai :where agar utility Tailwind seperti pl-9 tetap menang) */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
 select,
-textarea {
+textarea) {
   appearance: none;
   -webkit-appearance: none;
   font-family: inherit;
@@ -186,16 +153,16 @@ textarea {
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):hover:not(:disabled):not([readonly]),
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):hover:not(:disabled):not([readonly]),
 select:hover:not(:disabled),
-textarea:hover:not(:disabled):not([readonly]) {
+textarea:hover:not(:disabled):not([readonly])) {
   border-color: #94a3b8;
   background-color: #ffffff;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):focus,
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):focus,
 select:focus,
-textarea:focus {
+textarea:focus) {
   outline: none;
   background-color: #ffffff;
   border-color: #16a34a;

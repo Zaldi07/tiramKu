@@ -94,8 +94,8 @@ async function loadLaporanPage() {
     } else {
       tb.innerHTML = riwayat.map(r => {
         const badge = r.status_bayar === 'lunas'
-          ? pill('Lunas', 'emerald')
-          : (r.status_bayar === 'menunggu' ? pill('Menunggu', 'amber') : pill('Expired', 'red'));
+          ? pill('Lunas', 'emerald', 'w-24')
+          : (r.status_bayar === 'menunggu' ? pill('Menunggu', 'amber', 'w-24') : pill('Expired', 'red', 'w-24'));
         return `
           <tr class="hover:bg-slate-50/70">
             <td class="py-3.5 px-4 font-semibold text-slate-900 tabular-nums">${escapeHtml(r.kode_invoice)}</td>

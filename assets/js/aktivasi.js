@@ -82,8 +82,8 @@ function renderAktivasiTable() {
 
   tb.innerHTML = rows.map(t => {
     const badge = t.status_bayar === 'lunas'
-      ? pill('Lunas', 'emerald')
-      : (t.status_bayar === 'menunggu' ? pill('Menunggu', 'amber', true) : pill('Ditolak/Expired', 'red'));
+      ? pill('Lunas', 'emerald', 'w-24')
+      : (t.status_bayar === 'menunggu' ? pill('Menunggu', 'amber', 'w-24') : pill('Expired', 'red', 'w-24'));
     return `
       <tr class="hover:bg-slate-50/70">
         <td class="py-3.5 px-4">
@@ -101,8 +101,8 @@ function renderAktivasiTable() {
         <td class="py-3.5 px-4">${badge}</td>
         <td class="py-3.5 px-4 text-right whitespace-nowrap">
           <div class="inline-flex gap-1.5">
-            <button type="button" onclick='openBuktiDrawer(${jsonAttr(t)})' class="h-8 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Lihat Bukti</button>
-            ${t.status_bayar === 'menunggu' ? `<button type="button" onclick="verifikasiTenant(${t.id_langganan}, 'acc')" class="h-8 px-3 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold">ACC</button>` : ''}
+            <button type="button" onclick='openBuktiDrawer(${jsonAttr(t)})' class="w-24 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Lihat Bukti</button>
+            ${t.status_bayar === 'menunggu' ? `<button type="button" onclick="verifikasiTenant(${t.id_langganan}, 'acc')" class="w-24 h-8 inline-flex items-center justify-center rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold">ACC</button>` : ''}
           </div>
         </td>
       </tr>
@@ -137,13 +137,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const seg = document.getElementById('trxFilter');
   seg?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
+    const btn = e.target.closest('[data-value]');
     if (!btn) return;
     aktivasiState.filter = btn.dataset.value;
     setSegmented(seg, aktivasiState.filter);
     renderAktivasiTable();
   });
 
-  bindGlobalSearch(q => { aktivasiState.q = q; renderAktivasiTable(); });
+  document.getElementById('trxSearchInput')?.addEventListener('input', debounce((e) => {
+    aktivasiState.q = e.target.value.trim().toLowerCase();
+    renderAktivasiTable();
+  }, 200));
   loadAktivasiPage();
 });
