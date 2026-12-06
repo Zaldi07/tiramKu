@@ -46,3 +46,7 @@ $pageTitle = $pageTitle ?? 'TiramKu — Monitoring & Otomasi Jamur Tiram';
   <link rel="stylesheet" href="../assets/css/custom.css" />
 </head>
 <body class="bg-canvas text-ink-primary font-sans antialiased selection:bg-emerald-100 selection:text-emerald-800">
+<script>
+  if (localStorage.getItem('tiramku_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed');
+</script>
+<a href="#mainContent" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-white focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg">Lewati ke konten</a>
