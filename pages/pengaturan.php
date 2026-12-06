@@ -1,6 +1,14 @@
 <?php
 require_once __DIR__ . '/../config/session_guard.php';
-$pageTitle = 'Pengaturan Akun & Langganan — TiramKu';
+
+$namaUser  = $CURRENT_USER['nama_lengkap'] ?? 'Pengguna';
+$namaUsaha = $CURRENT_USER['nama_usaha'] ?? 'TiramKu';
+$initials  = strtoupper(substr($namaUser, 0, 2));
+
+$bulanIndo   = ['01'=>'Jan','02'=>'Feb','03'=>'Mar','04'=>'Apr','05'=>'Mei','06'=>'Jun','07'=>'Jul','08'=>'Agu','09'=>'Sep','10'=>'Okt','11'=>'Nov','12'=>'Des'];
+$rawTgl      = $ACTIVE_QUOTA['tgl_berakhir'] ?? '';
+$tglBerakhir = $rawTgl ? date('d', strtotime($rawTgl)) . ' ' . $bulanIndo[date('m', strtotime($rawTgl))] . ' ' . date('Y', strtotime($rawTgl)) : '-';
+
 require_once __DIR__ . '/../includes/head.php';
 require_once __DIR__ . '/../includes/sidebar.php';
 ?>
@@ -10,29 +18,52 @@ require_once __DIR__ . '/../includes/sidebar.php';
 
   <main class="flex-1 p-4 lg:p-6 max-w-4xl w-full mx-auto space-y-6">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Pengaturan Profil &amp; Keamanan</h1>
-      <p class="text-xs text-slate-500 mt-0.5">Kelola identitas akun, informasi kebun, dan ubah password login.</p>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900">Pengaturan dan Keamanan Akun</h1>
+      <p class="text-sm text-slate-500 mt-1">Kelola akun, informasi kebun, dan keamanan login.</p>
     </div>
 
     <?php if ($CURRENT_USER['role'] === 'petani' && $ACTIVE_QUOTA): ?>
-    <section class="rounded-xl p-5 text-white bg-gradient-to-br from-emerald-900 to-emerald-800 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15">Paket Aktif</span>
-        <h2 class="text-lg font-bold mt-2"><?= htmlspecialchars($ACTIVE_QUOTA['nama_paket']) ?></h2>
-        <p class="text-xs text-emerald-100 mt-1 tabular-nums">
-          Invoice <?= htmlspecialchars($ACTIVE_QUOTA['kode_invoice']) ?> · Berlaku s/d <?= htmlspecialchars($ACTIVE_QUOTA['tgl_berakhir']) ?>
-        </p>
+    <section class="rounded-2xl bg-emerald-900 p-6 sm:p-7 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
+      <div class="flex items-center gap-4 sm:gap-5">
+        <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-emerald-100 text-emerald-900 flex items-center justify-center text-xl sm:text-2xl font-bold shrink-0">
+          <?= htmlspecialchars($initials) ?>
+        </div>
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white leading-snug">
+            <?= htmlspecialchars($namaUser) ?>
+          </h2>
+          <p class="text-sm text-emerald-100/80 mt-0.5">
+            <?= htmlspecialchars($namaUsaha) ?>
+          </p>
+          <div class="mt-2.5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/10 text-xs font-medium text-emerald-50">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Paket Aktif · <?= htmlspecialchars($ACTIVE_QUOTA['nama_paket']) ?></span>
+          </div>
+        </div>
       </div>
-      <div class="text-right tabular-nums">
-        <p class="text-xs text-emerald-100">Kuota Paket</p>
-        <p class="text-sm font-bold mt-0.5"><?= (int) $ACTIVE_QUOTA['maks_ruang'] ?> Ruang · <?= (int) $ACTIVE_QUOTA['maks_perangkat'] ?> Unit TiramHub</p>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div class="rounded-lg bg-white/10 border border-white/10 px-3 py-1.5">
+          <p class="text-[10px] font-medium text-emerald-100/75 leading-tight">Kuota ruang</p>
+          <p class="text-xs sm:text-sm font-bold text-white mt-0.5 tabular-nums"><?= (int) $ACTIVE_QUOTA['maks_ruang'] ?> Ruang</p>
+        </div>
+
+        <div class="rounded-lg bg-white/10 border border-white/10 px-3 py-1.5">
+          <p class="text-[10px] font-medium text-emerald-100/75 leading-tight">Unit TiramHub</p>
+          <p class="text-xs sm:text-sm font-bold text-white mt-0.5 tabular-nums"><?= (int) $ACTIVE_QUOTA['maks_perangkat'] ?> Unit</p>
+        </div>
+
+        <div class="rounded-lg bg-white/10 border border-white/10 px-3 py-1.5">
+          <p class="text-[10px] font-medium text-emerald-100/75 leading-tight">Berlaku s/d</p>
+          <p class="text-xs sm:text-sm font-bold text-white mt-0.5 tabular-nums"><?= htmlspecialchars($tglBerakhir) ?></p>
+        </div>
       </div>
     </section>
     <?php endif; ?>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <form onsubmit="submitProfile(event)" class="bg-white rounded-xl border border-slate-200 shadow-card p-6 space-y-4">
-        <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">Profil Pengguna &amp; Usaha</h2>
+        <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">Profil Pengguna & Usaha</h2>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
           <input type="text" name="nama_lengkap" required value="<?= htmlspecialchars($CURRENT_USER['nama_lengkap']) ?>" class="w-full h-10" />
