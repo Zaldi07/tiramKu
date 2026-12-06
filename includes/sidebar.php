@@ -24,15 +24,15 @@ $primaryMenu = ($role === 'admin')
 
 <aside id="appSidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-all duration-200 -translate-x-full lg:translate-x-0">
   <div class="flex flex-col flex-1 min-h-0">
-    <div class="h-16 px-4 border-b border-slate-200 flex items-center justify-between shrink-0">
-      <a href="dashboard.php" class="flex items-center gap-2.5 overflow-hidden">
+    <div id="sidebarHeader" class="h-16 px-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+      <a href="dashboard.php" class="sidebar-text flex items-center gap-2.5 overflow-hidden">
         <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center text-white shrink-0">
           <i data-lucide="sprout" class="w-4 h-4"></i>
         </div>
-        <span class="sidebar-text text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">TiramKu</span>
+        <span class="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">TiramKu</span>
       </a>
-      <button type="button" onclick="toggleSidebarCollapse()" title="Perkecil / Perluas Sidebar" class="hidden lg:flex w-7 h-7 rounded-md bg-slate-50 border border-slate-200 items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition">
-        <i data-lucide="panel-left" class="w-4 h-4"></i>
+      <button type="button" onclick="toggleSidebarCollapse()" title="Perkecil / Perluas Sidebar" class="hidden lg:flex w-8 h-8 rounded-md bg-slate-50 border border-slate-200 items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition shrink-0">
+        <i data-lucide="panel-left" class="w-5 h-4"></i>
       </button>
     </div>
 
