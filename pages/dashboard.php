@@ -19,7 +19,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
         <div class="flex flex-wrap items-center gap-2.5">
           <a href="aktivasi.php" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
             <i data-lucide="user-check" class="w-4 h-4"></i>
-            <span>Verifikasi &amp; Paket</span>
+            <span>Verifikasi</span>
           </a>
           <button type="button" onclick="openProvisioningDrawer()" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
             <i data-lucide="plus" class="w-4 h-4"></i>

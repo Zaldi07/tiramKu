@@ -97,6 +97,29 @@ function get_pending_verifikasi_count(mysqli $conn): int
     return (int) ($row['total'] ?? 0);
 }
 
+function get_offline_device_count(mysqli $conn): int
+{
+    run_heartbeat_watchdog($conn);
+    $row = $conn->query("SELECT COUNT(*) AS total FROM perangkat_iot WHERE status_koneksi = 'offline'")->fetch_assoc();
+    return (int) ($row['total'] ?? 0);
+}
+
+function get_expiring_subscription_count(mysqli $conn): int
+{
+    $batas = date('Y-m-d', strtotime('+7 days'));
+    $res   = $conn->query("SELECT id_tenant FROM tenants WHERE id_tenant != 1 AND status_akun = 'aktif'");
+    $total = 0;
+
+    while ($row = $res->fetch_assoc()) {
+        $quota = get_tenant_active_quota($conn, (int) $row['id_tenant']);
+        if ($quota && $quota['tgl_berakhir'] <= $batas) {
+            $total++;
+        }
+    }
+
+    return $total;
+}
+
 function get_h7_baglog_count(mysqli $conn, int $idTenant): int
 {
     $row = $conn->query("

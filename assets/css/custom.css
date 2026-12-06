@@ -2,8 +2,66 @@
   font-variant-numeric: tabular-nums;
 }
 
+:root {
+  --brand: #16a34a;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+body:not(.sidebar-ready) #appSidebar,
+body:not(.sidebar-ready) .main-content-wrap {
+  transition: none !important;
+}
+
+body.mobile-nav-open {
+  overflow: hidden;
+}
+
+@media (max-height: 720px) {
+  #appSidebar .sidebar-banner {
+    display: none;
+  }
+}
+
+/* Mobile drawer sidebar (< 1024px) */
+@media (max-width: 1023.98px) {
+  #appSidebar {
+    transform: translateX(-100%);
+  }
+  #mobileSidebarOverlay {
+    opacity: 0;
+    pointer-events: none;
+  }
+  body.mobile-nav-open #appSidebar {
+    transform: translateX(0);
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+  }
+  body.mobile-nav-open #mobileSidebarOverlay {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.sidebar-dot {
+  display: none;
+}
+
 /* Mode sidebar terlipat pada layar desktop (256px -> 72px) */
 @media (min-width: 1024px) {
+  #appSidebar {
+    transform: translateX(0);
+  }
   body.sidebar-collapsed #appSidebar {
     width: 72px;
   }
@@ -11,13 +69,55 @@
   body.sidebar-collapsed #appSidebar .sidebar-banner {
     display: none;
   }
-  body.sidebar-collapsed #appSidebar nav a {
+  body.sidebar-collapsed #appSidebar .sidebar-dot {
+    display: block;
+  }
+  body.sidebar-collapsed #appSidebar .sidebar-header {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  body.sidebar-collapsed #appSidebar nav {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  body.sidebar-collapsed #appSidebar .sidebar-section-label {
+    height: 1px;
+    margin: 0.25rem 0.5rem 0.5rem;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: #e2e8f0;
+  }
+  body.sidebar-collapsed #appSidebar .sidebar-section:first-child .sidebar-section-label {
+    display: none;
+  }
+  body.sidebar-collapsed #appSidebar .sidebar-link {
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
   }
   body.sidebar-collapsed .main-content-wrap {
     padding-left: 72px !important;
+  }
+}
+
+/* Skeleton loading */
+.skeleton {
+  background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  border-radius: 0.375rem;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -36,10 +136,10 @@
   background: #94a3b8;
 }
 
-/* Form controls */
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+/* Form controls (memakai :where agar utility Tailwind seperti pl-9 tetap menang) */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
 select,
-textarea {
+textarea) {
   appearance: none;
   -webkit-appearance: none;
   font-family: inherit;
@@ -53,16 +153,16 @@ textarea {
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):hover:not(:disabled):not([readonly]),
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):hover:not(:disabled):not([readonly]),
 select:hover:not(:disabled),
-textarea:hover:not(:disabled):not([readonly]) {
+textarea:hover:not(:disabled):not([readonly])) {
   border-color: #94a3b8;
   background-color: #ffffff;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):focus,
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):focus,
 select:focus,
-textarea:focus {
+textarea:focus) {
   outline: none;
   background-color: #ffffff;
   border-color: #16a34a;
