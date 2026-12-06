@@ -45,6 +45,7 @@ $pageTitle = $pageTitle ?? 'TiramKu — Monitoring & Otomasi Jamur Tiram';
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="../assets/css/custom.css?v=<?= filemtime(__DIR__ . '/../assets/css/custom.css') ?>" />
 </head>
+
 <body class="bg-canvas text-ink-primary font-sans antialiased selection:bg-emerald-100 selection:text-emerald-800">
 <script>
   if (localStorage.getItem('tiramku_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed');
