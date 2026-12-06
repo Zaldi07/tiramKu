@@ -1,4 +1,5 @@
 <?php
+$currentFile = basename($_SERVER['PHP_SELF']);
 $namaUser  = $CURRENT_USER['nama_lengkap'] ?? 'Pengguna';
 $namaUsaha = $CURRENT_USER['nama_usaha'] ?? 'TiramKu';
 $roleLabel = ($CURRENT_USER['role'] ?? '') === 'admin' ? 'Admin Teknisi' : $namaUsaha;
@@ -10,12 +11,15 @@ $initials  = strtoupper(substr($namaUser, 0, 2));
       <i data-lucide="menu" class="w-5 h-5"></i>
     </button>
 
+    <?php if ($currentFile !== 'pengaturan.php'): ?>
     <div class="relative flex-1">
       <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
       <input id="globalSearchInput" type="text" placeholder="Cari mitra, perangkat, batch baglog..."
+        style="padding-left: 2.5rem; padding-right: 3rem;"
         class="w-full h-9 pl-9 pr-12 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400" />
       <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-semibold text-slate-400 bg-white border border-slate-200 rounded absolute right-2 top-1/2 -translate-y-1/2">⌘K</kbd>
     </div>
+    <?php endif; ?>
   </div>
 
   <div class="flex items-center gap-3">
@@ -41,6 +45,7 @@ $initials  = strtoupper(substr($namaUser, 0, 2));
       </div>
     </div>
 
+    <<?php if ($currentFile !== 'pengaturan.php'): ?>
     <a href="pengaturan.php" class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
       <div class="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold text-xs">
         <?= htmlspecialchars($initials) ?>
@@ -50,5 +55,6 @@ $initials  = strtoupper(substr($namaUser, 0, 2));
         <p class="text-[11px] text-slate-500 truncate max-w-[140px]"><?= htmlspecialchars($roleLabel) ?></p>
       </div>
     </a>
+    <?php endif; ?>
   </div>
 </header>
