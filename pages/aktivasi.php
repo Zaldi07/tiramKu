@@ -34,7 +34,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
           <label for="trxSearchInput" class="sr-only">Cari transaksi</label>
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input id="trxSearchInput" type="search" placeholder="Cari invoice, mitra, pemilik..."
-            class="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400" />
+            class="w-full h-9 pl-9 pr-3 text-sm" />
         </div>
       </div>
       <div class="overflow-x-auto">
