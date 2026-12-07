@@ -35,7 +35,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
           <label for="mitraSearchInput" class="sr-only">Cari mitra</label>
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input id="mitraSearchInput" type="search" placeholder="Cari usaha, pemilik, no. HP..."
-            class="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400" />
+            class="w-full h-9 pl-9 pr-3 text-sm" />
         </div>
       </div>
 
