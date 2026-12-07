@@ -136,22 +136,21 @@ body.mobile-nav-open {
   background: #94a3b8;
 }
 
-/* Form controls (memakai :where agar utility Tailwind seperti pl-9 tetap menang) */
-/* Form controls */
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
-select,
-textarea {
-  padding: 0.625rem 0.875rem !important;
+/* Form controls: konsisten di seluruh halaman & menang atas Tailwind Preflight */
+body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+body select,
+body textarea {
   appearance: none;
   -webkit-appearance: none;
   font-family: inherit;
-  font-size: 0.875rem !important;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: #0f172a;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 0.625rem;
-  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
@@ -159,12 +158,12 @@ textarea {
 body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([class*="pl-"]):not([class*="px-"]),
 body select:not([class*="pl-"]):not([class*="px-"]),
 body textarea:not([class*="pl-"]):not([class*="px-"]) {
-  padding-left: 0.75rem;
+  padding-left: 0.875rem;
 }
 
 body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([class*="pr-"]):not([class*="px-"]),
 body textarea:not([class*="pr-"]):not([class*="px-"]) {
-  padding-right: 0.75rem;
+  padding-right: 0.875rem;
 }
 
 body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):hover:not(:disabled):not([readonly]),
