@@ -25,15 +25,18 @@ if ($method === 'POST') {
 }
 
 if ($role === 'admin') {
-    $mitraAktif  = (int) $conn->query("SELECT COUNT(*) AS total FROM tenants WHERE status_akun = 'aktif' AND id_tenant != 1")->fetch_assoc()['total'];
-    $menungguAcc = (int) $conn->query("SELECT COUNT(*) AS total FROM langganan_tenant WHERE status_bayar = 'menunggu'")->fetch_assoc()['total'];
-    $pendapatan  = (int) $conn->query("
-        SELECT COALESCE(SUM(total_bayar), 0) AS total
+    $mitraAktif       = (int) $conn->query("SELECT COUNT(*) AS total FROM tenants WHERE status_akun = 'aktif' AND id_tenant != 1")->fetch_assoc()['total'];
+    $mitraHampirHabis = get_expiring_subscription_count($conn);
+    $menungguAcc      = (int) $conn->query("SELECT COUNT(*) AS total FROM langganan_tenant WHERE status_bayar = 'menunggu'")->fetch_assoc()['total'];
+    $rowPendapatan    = $conn->query("
+        SELECT COALESCE(SUM(total_bayar), 0) AS total, COUNT(*) AS jml
         FROM langganan_tenant
         WHERE status_bayar = 'lunas'
           AND MONTH(tgl_mulai) = MONTH(CURDATE())
           AND YEAR(tgl_mulai) = YEAR(CURDATE())
-    ")->fetch_assoc()['total'];
+    ")->fetch_assoc();
+    $pendapatan        = (int) $rowPendapatan['total'];
+    $transaksiBulanIni = (int) $rowPendapatan['jml'];
 
     $espOnline  = (int) $conn->query("SELECT COUNT(*) AS total FROM perangkat_iot WHERE status_koneksi = 'online'")->fetch_assoc()['total'];
     $espOffline = (int) $conn->query("SELECT COUNT(*) AS total FROM perangkat_iot WHERE status_koneksi = 'offline'")->fetch_assoc()['total'];
@@ -89,8 +92,10 @@ if ($role === 'admin') {
         'role' => 'admin',
         'kpi'  => [
             'mitra_aktif'          => $mitraAktif,
+            'mitra_hampir_habis'   => $mitraHampirHabis,
             'menunggu_verifikasi'  => $menungguAcc,
             'pendapatan_bulan_ini' => $pendapatan,
+            'transaksi_bulan_ini'  => $transaksiBulanIni,
             'esp32_online'         => $espOnline,
             'esp32_offline'        => $espOffline
         ],

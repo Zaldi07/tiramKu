@@ -1,13 +1,47 @@
 function renderAdminDashboard(data) {
   const k = data.kpi;
-  document.getElementById('admKpiMitra').textContent = k.mitra_aktif;
-  document.getElementById('admKpiPending').textContent = k.menunggu_verifikasi;
-  document.getElementById('admKpiOnline').textContent = k.esp32_online;
-  document.getElementById('admKpiOffline').textContent = k.esp32_offline;
 
-  const revEl = document.getElementById('admRevenueSub');
-  if (revEl) {
-    revEl.textContent = `Pendapatan bulan ini: ${formatRupiah(k.pendapatan_bulan_ini)}`;
+  document.getElementById('admKpiPendapatan').textContent = formatRupiah(k.pendapatan_bulan_ini);
+  document.getElementById('admKpiPendapatanSub').textContent = `${k.transaksi_bulan_ini || 0} transaksi lunas bulan ini`;
+
+  document.getElementById('admKpiMitra').textContent = k.mitra_aktif;
+  const h7 = Number(k.mitra_hampir_habis || 0);
+  const mitraBadge = document.getElementById('admKpiMitraBadge');
+  if (mitraBadge) {
+    mitraBadge.textContent = `${h7} H-7`;
+    mitraBadge.classList.toggle('hidden', h7 <= 0);
+  }
+  document.getElementById('admKpiMitraSub').textContent = h7 > 0
+    ? `${h7} mitra habis dalam ≤ 7 hari`
+    : 'Tenant kebun berlangganan aktif';
+
+  const pending = Number(k.menunggu_verifikasi || 0);
+  document.getElementById('admKpiPending').textContent = pending;
+  const pendingBadge = document.getElementById('admKpiPendingBadge');
+  if (pendingBadge) {
+    pendingBadge.textContent = pending > 0 ? 'Pending' : 'Aman';
+    pendingBadge.className = pending > 0
+      ? 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700'
+      : 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
+  }
+
+  const online = Number(k.esp32_online || 0);
+  const offline = Number(k.esp32_offline || 0);
+  const totalUnit = online + offline;
+  document.getElementById('admKpiPerangkat').textContent = `${online} / ${totalUnit}`;
+  document.getElementById('admKpiPerangkatSub').textContent = `${online} online · ${offline} offline`;
+  const devBadge = document.getElementById('admKpiPerangkatBadge');
+  if (devBadge) {
+    if (totalUnit === 0) {
+      devBadge.textContent = 'Kosong';
+      devBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
+    } else if (offline > 0) {
+      devBadge.textContent = `${offline} Offline`;
+      devBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-600';
+    } else {
+      devBadge.textContent = 'Semua Online';
+      devBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
+    }
   }
 
   const tbAcc = document.getElementById('admPendingTableBody');
@@ -58,8 +92,8 @@ function renderAdminDashboard(data) {
             </td>
             <td class="py-3.5 px-4">
               ${isOnline
-                ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Online</span>'
-                : '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-600"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>Offline</span>'
+                ? pill('Online', 'emerald', 'w-24')
+                : pill('Offline', 'red', 'w-24')
               }
             </td>
             <td class="py-3.5 px-4 text-right text-xs tabular-nums ${isOnline ? 'text-slate-500' : 'text-red-600 font-semibold'}">

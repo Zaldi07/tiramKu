@@ -14,7 +14,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl font-bold text-slate-900">Dashboard Admin</h1>
-          <p id="admRevenueSub" class="text-xs text-slate-500 mt-0.5 tabular-nums">Memuat ringkasan pendapatan &amp; kesehatan IoT...</p>
+          <p class="text-xs text-slate-500 mt-0.5">Ringkasan pendapatan, mitra kebun, verifikasi pembayaran, dan status unit TiramHub.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
           <a href="aktivasi.php" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
@@ -29,21 +29,34 @@ require_once __DIR__ . '/../includes/sidebar.php';
       </div>
 
       <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
+        <a href="laporan.php" class="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-card p-5 transition block">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">Mitra Petani Aktif</span>
+            <span class="text-xs font-medium text-slate-500">Pendapatan Bulan Ini</span>
             <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <i data-lucide="users" class="w-4 h-4"></i>
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div class="mt-2.5">
+            <span id="admKpiPendapatan" class="text-2xl font-bold text-slate-900 tabular-nums">Rp 0</span>
+          </div>
+          <p id="admKpiPendapatanSub" class="mt-2 text-xs text-slate-500 tabular-nums">0 transaksi lunas bulan ini</p>
+        </a>
+
+        <a href="mitra.php" class="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-card p-5 transition block">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Mitra Aktif</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="building-2" class="w-4 h-4"></i>
             </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
-            <span id="admKpiMitra" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Aktif</span>
+            <span id="admKpiMitra" class="text-2xl font-bold text-slate-900 tabular-nums">0</span>
+            <span id="admKpiMitraBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 tabular-nums">0 H-7</span>
           </div>
-          <p class="mt-2 text-xs text-slate-500">Tenant kebun terisolasi</p>
-        </div>
+          <p id="admKpiMitraSub" class="mt-2 text-xs text-slate-500">Tenant kebun berlangganan aktif</p>
+        </a>
 
-        <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
+        <a href="aktivasi.php" class="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-card p-5 transition block">
           <div class="flex items-center justify-between">
             <span class="text-xs font-medium text-slate-500">Menunggu ACC</span>
             <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -51,39 +64,25 @@ require_once __DIR__ . '/../includes/sidebar.php';
             </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
-            <span id="admKpiPending" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Pending</span>
+            <span id="admKpiPending" class="text-2xl font-bold text-slate-900 tabular-nums">0</span>
+            <span id="admKpiPendingBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Aman</span>
           </div>
           <p class="mt-2 text-xs text-slate-500">Perlu verifikasi bukti transfer</p>
-        </div>
+        </a>
 
-        <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
+        <a href="perangkat.php" class="bg-white rounded-xl border border-slate-200 hover:border-slate-300 shadow-card p-5 transition block">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">TiramHub Online</span>
-            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <i data-lucide="wifi" class="w-4 h-4"></i>
+            <span class="text-xs font-medium text-slate-500">Unit TiramHub</span>
+            <span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="cpu" class="w-4 h-4"></i>
             </span>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2">
-            <span id="admKpiOnline" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">Online</span>
+            <span id="admKpiPerangkat" class="text-2xl font-bold text-slate-900 tabular-nums">0 / 0</span>
+            <span id="admKpiPerangkatBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Online</span>
           </div>
-          <p class="mt-2 text-xs text-slate-500">Ping aktif &lt; 15 detik</p>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-200 shadow-card p-5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">TiramHub Offline</span>
-            <span class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
-              <i data-lucide="wifi-off" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <div class="mt-2.5 flex items-baseline gap-2">
-            <span id="admKpiOffline" class="text-3xl font-bold text-slate-900 tabular-nums">0</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-600">Watchdog</span>
-          </div>
-          <p class="mt-2 text-xs text-slate-500">Terputus &gt; 15 detik</p>
-        </div>
+          <p id="admKpiPerangkatSub" class="mt-2 text-xs text-slate-500 tabular-nums">0 online · 0 offline</p>
+        </a>
       </section>
 
       <section class="bg-white rounded-xl border border-slate-200 shadow-card overflow-hidden">
@@ -324,9 +323,9 @@ require_once __DIR__ . '/../includes/drawer.php';
 require_once __DIR__ . '/../includes/scripts.php';
 ?>
 <?php if ($role === 'admin'): ?>
-  <script src="../assets/js/aktivasi.js"></script>
-  <script src="../assets/js/perangkat.js"></script>
-  <script src="../assets/js/dashboard-admin.js"></script>
+  <script src="../assets/js/aktivasi.js?v=<?= filemtime(__DIR__ . '/../assets/js/aktivasi.js') ?>"></script>
+  <script src="../assets/js/perangkat.js?v=<?= filemtime(__DIR__ . '/../assets/js/perangkat.js') ?>"></script>
+  <script src="../assets/js/dashboard-admin.js?v=<?= filemtime(__DIR__ . '/../assets/js/dashboard-admin.js') ?>"></script>
 <?php else: ?>
-  <script src="../assets/js/dashboard-petani.js"></script>
+  <script src="../assets/js/dashboard-petani.js?v=<?= filemtime(__DIR__ . '/../assets/js/dashboard-petani.js') ?>"></script>
 <?php endif; ?>
