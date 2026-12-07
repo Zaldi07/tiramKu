@@ -137,19 +137,21 @@ body.mobile-nav-open {
 }
 
 /* Form controls (memakai :where agar utility Tailwind seperti pl-9 tetap menang) */
-:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+/* Form controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
 select,
-textarea) {
+textarea {
+  padding: 0.625rem 0.875rem !important;
   appearance: none;
   -webkit-appearance: none;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: 0.875rem !important;
   line-height: 1.4;
   color: #0f172a;
   background-color: #f8fafc;
   border: 1px solid #cbd5e1;
   border-radius: 0.625rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.875rem;
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
@@ -194,7 +196,10 @@ textarea:disabled {
 
 /* Indikator chevron dropdown dengan pure CSS gradient (tanpa inline SVG) */
 select {
-  padding-right: 2.25rem;
+  height: auto !important;
+  min-height: 2.5rem;
+  padding: 0.5rem 2.25rem 0.5rem 0.875rem !important;
+  line-height: 1.5 !important;
   cursor: pointer;
   background-image:
     linear-gradient(45deg, transparent 50%, #64748b 50%),

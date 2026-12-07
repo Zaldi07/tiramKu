@@ -80,6 +80,7 @@ async function loadRuangPage() {
 window.loadRuangPage = loadRuangPage;
 
 function openRuangDrawer(r = null) {
+  const inputClass = "w-full h-10 !px-3.5 rounded-lg bg-slate-100 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand focus:outline-none transition";
   const html = `
     <form onsubmit="submitRuang(event)" class="space-y-4">
       <input type="hidden" name="id_ruang" value="${r ? r.id_ruang : 0}" />

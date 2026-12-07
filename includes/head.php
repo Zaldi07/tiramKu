@@ -46,7 +46,7 @@ $pageTitle = $pageTitle ?? 'TiramKu — Monitoring & Otomasi Jamur Tiram';
   <link rel="stylesheet" href="../assets/css/custom.css?v=<?= filemtime(__DIR__ . '/../assets/css/custom.css') ?>" />
 </head>
 
-<body class="bg-canvas text-ink-primary font-sans antialiased selection:bg-emerald-100 selection:text-emerald-800">
+<body class="bg-canvas text-ink-primary font-sans antialiased selection:bg-blue-600 selection:text-white">
 <script>
   if (localStorage.getItem('tiramku_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed');
 </script>

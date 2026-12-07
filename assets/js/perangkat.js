@@ -297,7 +297,7 @@ async function loadPerangkatPage() {
     tb.innerHTML = list.map(d => {
       const isOn = d.status_koneksi === 'online';
       return `
-        <tr class="${isOn ? 'hover:bg-slate-50/70' : 'bg-red-50/40'}">
+        <tr class="bg-white hover:bg-slate-50/70">
           <td class="py-3.5 px-4 font-bold text-slate-900 tabular-nums">${escapeHtml(d.serial_number)}</td>
           <td class="py-3.5 px-4">
             ${d.nama_usaha ? `<p class="font-semibold text-slate-800">${escapeHtml(d.nama_usaha)}</p>` : ''}

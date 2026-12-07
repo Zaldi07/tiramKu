@@ -150,7 +150,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
           <p class="text-xs text-slate-500 mt-0.5"><?= htmlspecialchars($CURRENT_USER['nama_usaha']) ?> · Pemantauan Real-Time DHT22</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <select id="petaniRuangFilter" onchange="onChangeDashboardRuang(this.value)" class="h-9 text-xs font-semibold text-slate-700"></select>
+          <select id="petaniRuangFilter" onchange="onChangeDashboardRuang(this.value)" class="h-9 pl-3 pr-8 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer transition"></select>
           <button type="button" onclick="openQuickActuatorDrawer()" class="h-9 px-3.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 transition">
             <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
             <span>Kontrol Alat</span>

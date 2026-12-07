@@ -37,7 +37,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
               <th class="py-3 px-4 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody id="perangkatTableBody" class="divide-y divide-slate-100">
+          <tbody id="perangkatTableBody" class="divide-y divide-slate-100 bg-white">
             <tr><td colspan="5" class="py-6 text-center text-slate-400">Memuat data TiramHub...</td></tr>
           </tbody>
         </table>

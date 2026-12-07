@@ -29,19 +29,19 @@ require_once __DIR__ . '/../includes/sidebar.php';
 
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
       <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <p class="text-xs text-slate-500">Total Panen</p>
+        <p class="text-xs font-bold text-slate-500">Total Panen</p>
         <p id="stTotalKg" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0 kg</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <p class="text-xs text-slate-500">Grade A (Super)</p>
+        <p class="text-xs font-bold text-slate-500">Grade A (Super)</p>
         <p id="stGradeA" class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">0 kg</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <p class="text-xs text-slate-500">Grade B / C</p>
+        <p class="text-xs font-bold text-slate-500">Grade B / C</p>
         <p id="stGradeBC" class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">0 / 0 kg</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <p class="text-xs text-slate-500">Biological Efficiency</p>
+        <p class="text-xs font-bold text-slate-500">Biological Efficiency</p>
         <p id="stBePct" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0%</p>
       </div>
     </div>
