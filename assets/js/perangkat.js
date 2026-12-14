@@ -1,9 +1,42 @@
 let cachedRooms = [];
 
+function onChangeProvMitra(idTenant) {
+  const ruangSelect = document.getElementById('provRuangSelect');
+  const quotaHint = document.getElementById('provMitraQuotaHint');
+  if (!ruangSelect) return;
+
+  const tid = Number(idTenant);
+  const filtered = cachedRooms.filter(r => Number(r.id_tenant) === tid);
+
+  if (!tid || !filtered.length) {
+    ruangSelect.innerHTML = '<option value="">-- Pilih mitra terlebih dahulu --</option>';
+    ruangSelect.disabled = true;
+    if (quotaHint) quotaHint.classList.add('hidden');
+    return;
+  }
+
+  ruangSelect.disabled = false;
+  ruangSelect.innerHTML = (filtered.length > 1 ? '<option value="">-- Pilih Ruang Kumbung --</option>' : '') +
+    filtered.map(r => `<option value="${r.id_ruang}">${escapeHtml(r.nama_ruang)}</option>`).join('');
+
+  if (quotaHint) {
+    const info = filtered[0];
+    const used = Number(info.used_devices) || 0;
+    const max = Number(info.maks_perangkat) || 1;
+    const isFull = used >= max;
+    quotaHint.textContent = isFull
+      ? `Kuota TiramHub ${info.nama_usaha} sudah penuh (${used}/${max} unit).`
+      : `Kuota TiramHub ${info.nama_usaha}: ${used} / ${max} unit terpakai.`;
+    quotaHint.className = `mt-1.5 text-xs ${isFull ? 'text-amber-700 font-semibold' : 'text-slate-500'}`;
+    quotaHint.classList.remove('hidden');
+  }
+}
+
 async function openProvisioningDrawer() {
   try {
     const res = await apiFetch('../api/perangkat.php');
     const rooms = res.data.rooms || [];
+    cachedRooms = rooms;
     const quota = res.data.quota || null;
     const isPetani = window.TIRAMKU_ROLE === 'petani';
     const nextNum = String((res.data.perangkat?.length || 0) + 1).padStart(2, '0');
@@ -11,6 +44,48 @@ async function openProvisioningDrawer() {
     const autoKey = 'tk_live_' + Array.from(crypto.getRandomValues(new Uint8Array(16)))
       .map(b => b.toString(16).padStart(2, '0'))
       .join('');
+
+    // Daftar mitra unik untuk dropdown Admin
+    const mitraMap = new Map();
+    for (const r of rooms) {
+      if (!mitraMap.has(r.id_tenant)) {
+        mitraMap.set(r.id_tenant, {
+          id_tenant: r.id_tenant,
+          nama_usaha: r.nama_usaha,
+          used_devices: Number(r.used_devices) || 0,
+          maks_perangkat: Number(r.maks_perangkat) || 1,
+        });
+      }
+    }
+    const mitraList = Array.from(mitraMap.values());
+
+    const locationFieldsHtml = isPetani
+      ? `
+        <div>
+          <label for="provRuangSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Ruang Kumbung</label>
+          <select id="provRuangSelect" name="id_ruang" required class="w-full h-10">
+            <option value="">-- Pilih Ruang Budidaya --</option>
+            ${rooms.map(r => `<option value="${r.id_ruang}">${escapeHtml(r.nama_ruang)}</option>`).join('')}
+          </select>
+        </div>
+      `
+      : `
+        <div>
+          <label for="provMitraSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Mitra Kebun</label>
+          <select id="provMitraSelect" required class="w-full h-10" onchange="onChangeProvMitra(this.value)">
+            <option value="">-- Pilih Mitra Kebun --</option>
+            ${mitraList.map(m => `<option value="${m.id_tenant}">${escapeHtml(m.nama_usaha)} (${m.used_devices}/${m.maks_perangkat} unit${m.used_devices >= m.maks_perangkat ? ' · Penuh' : ''})</option>`).join('')}
+          </select>
+          <p id="provMitraQuotaHint" class="hidden mt-1.5 text-xs text-slate-500"></p>
+        </div>
+
+        <div>
+          <label for="provRuangSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Ruang Kumbung</label>
+          <select id="provRuangSelect" name="id_ruang" required disabled class="w-full h-10">
+            <option value="">-- Pilih mitra terlebih dahulu --</option>
+          </select>
+        </div>
+      `;
 
     const html = `
       <form onsubmit="submitTambahPerangkat(event)" class="space-y-4">
@@ -24,16 +99,7 @@ async function openProvisioningDrawer() {
           </div>
         ` : ''}
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">${isPetani ? 'Pilih Ruang Kumbung' : 'Pilih Mitra & Ruang Budidaya'}</label>
-          <select name="id_ruang" required class="w-full h-10">
-            <option value="">-- Pilih Ruang Budidaya --</option>
-            ${rooms.map(r => isPetani
-              ? `<option value="${r.id_ruang}">${escapeHtml(r.nama_ruang)}</option>`
-              : `<option value="${r.id_ruang}">${escapeHtml(r.nama_usaha)} — ${escapeHtml(r.nama_ruang)} (Kuota: ${r.used_devices}/${r.maks_perangkat})</option>`
-            ).join('')}
-          </select>
-        </div>
+        ${locationFieldsHtml}
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Serial Number TiramHub (UNIQUE)</label>

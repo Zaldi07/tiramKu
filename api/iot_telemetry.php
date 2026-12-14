@@ -57,9 +57,9 @@ $conn->query("
     WHERE id_perangkat = $idPerangkat
 ");
 
-// Throttle pencatatan log_sensor maksimal 1 baris per 60 detik
+// Simpan baris baru tiap 60 detik; jika < 60 detik perbarui baris terbaru agar angka real-time tetap ter-update
 $lastRow = $conn->query("
-    SELECT TIMESTAMPDIFF(SECOND, waktu_catat, NOW()) AS selisih_detik
+    SELECT id_log, TIMESTAMPDIFF(SECOND, waktu_catat, NOW()) AS selisih_detik
     FROM log_sensor
     WHERE id_perangkat = $idPerangkat
     ORDER BY id_log DESC
@@ -68,6 +68,9 @@ $lastRow = $conn->query("
 
 if (!$lastRow || (int) $lastRow['selisih_detik'] >= 60) {
     $conn->query("INSERT INTO log_sensor (id_perangkat, suhu, kelembapan) VALUES ($idPerangkat, $suhu, $kelembapan)");
+} else {
+    $lastIdLog = (int) $lastRow['id_log'];
+    $conn->query("UPDATE log_sensor SET suhu = $suhu, kelembapan = $kelembapan, waktu_catat = NOW() WHERE id_log = $lastIdLog");
 }
 
 $resAct = $conn->query("SELECT id_aktuator, jenis, status FROM aktuator WHERE id_perangkat = $idPerangkat");

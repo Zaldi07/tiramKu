@@ -50,4 +50,4 @@ require_once __DIR__ . '/../includes/sidebar.php';
 require_once __DIR__ . '/../includes/drawer.php';
 require_once __DIR__ . '/../includes/scripts.php';
 ?>
-<script src="../assets/js/perangkat.js"></script>
+<script src="../assets/js/perangkat.js?v=<?= filemtime(__DIR__ . '/../assets/js/perangkat.js') ?>"></script>
