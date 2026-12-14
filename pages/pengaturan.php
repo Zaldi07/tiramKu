@@ -93,11 +93,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
           <label for="newPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Password Baru (min. 6 karakter)</label>
           <input id="newPassword" type="password" name="new_password" required minlength="6" class="w-full h-10" />
         </div>
-<<<<<<< HEAD
-        <button type="submit" class="w-full h-10 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Perbarui Password</button>
-=======
-        <button type="submit" class="w-full py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold transition">Perbarui Password</button>
->>>>>>> 21a26f33fd20d62af3b2f968ae10f01a42d1efab
+        <button type="submit" class="w-full h-10 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-bold transition">Perbarui Password</button>
       </form>
     </div>
   </main>

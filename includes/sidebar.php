@@ -67,9 +67,7 @@ function sidebar_link_class(bool $active): string
 
   <div class="sidebar-header h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
     <a href="dashboard.php" class="flex items-center gap-2.5 min-w-0 rounded-lg">
-      <span class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center text-white shrink-0">
-        <i data-lucide="sprout" class="w-4 h-4"></i>
-      </span>
+      <img src="../assets/img/Pitch Deck  2026.png" alt="Logo TiramKu" class="w-10 h-10 object-contain shrink-0">
       <span class="sidebar-text leading-tight min-w-0">
         <span class="block text-[15px] font-bold tracking-tight text-slate-900">TiramKu</span>
         <span class="block text-[11px] font-medium text-slate-500 truncate"><?= $role === 'admin' ? 'Konsol Admin' : 'Kebun Pintar' ?></span>
