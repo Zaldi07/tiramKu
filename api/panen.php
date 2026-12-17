@@ -66,6 +66,7 @@ if ($method === 'GET') {
         FROM batch_baglog b
         INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
         WHERE r.id_tenant = $idTenant
+          AND b.status_batch != 'afkir'
         ORDER BY b.id_batch DESC
     ")->fetch_all(MYSQLI_ASSOC);
 
@@ -118,14 +119,17 @@ switch ($action) {
         }
 
         $cekBatch = $conn->query("
-            SELECT b.id_batch
+            SELECT b.id_batch, b.status_batch
             FROM batch_baglog b
             INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
             WHERE b.id_batch = $idBatch AND r.id_tenant = $idTenant
             LIMIT 1
-        ");
-        if ($cekBatch->num_rows === 0) {
+        ")->fetch_assoc();
+        if (!$cekBatch) {
             json_response('error', 'Batch baglog bukan milik kebun Anda.', null, 403);
+        }
+        if ($cekBatch['status_batch'] === 'afkir') {
+            json_response('error', 'Batch baglog berstatus afkir tidak dapat dicatat panen.', null, 422);
         }
 
         $conn->query("
@@ -135,6 +139,59 @@ switch ($action) {
         $id = (int) $conn->insert_id;
 
         json_response('success', "Catatan panen {$beratKg} kg (Grade {$grade}) berhasil disimpan.", ['id_panen' => $id], 201);
+        break;
+
+    // Perbarui catatan panen milik tenant
+    case 'update':
+        $idPanen      = (int) ($input['id_panen'] ?? 0);
+        $idBatch      = (int) ($input['id_batch'] ?? 0);
+        $tanggalPanen = trim($input['tanggal_panen'] ?? '');
+        $beratKg      = (float) ($input['berat_bersih_kg'] ?? 0);
+        $grade        = in_array($input['grade_kualitas'] ?? '', ['A', 'B', 'C'], true) ? $input['grade_kualitas'] : 'A';
+        $catatan      = trim($input['catatan'] ?? '-');
+
+        if ($idPanen <= 0 || $idBatch <= 0 || $beratKg <= 0 || $tanggalPanen === '') {
+            json_response('error', 'Data catatan panen tidak lengkap.', null, 422);
+        }
+
+        // Pastikan catatan panen dan batch tujuan sama-sama milik tenant aktif
+        $cekPanen = $conn->query("
+            SELECT p.id_panen
+            FROM riwayat_panen p
+            INNER JOIN batch_baglog b ON b.id_batch = p.id_batch
+            INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
+            WHERE p.id_panen = $idPanen AND r.id_tenant = $idTenant
+            LIMIT 1
+        ");
+        if ($cekPanen->num_rows === 0) {
+            json_response('error', 'Catatan panen tidak ditemukan atau akses ditolak.', null, 403);
+        }
+
+        $cekBatch = $conn->query("
+            SELECT b.id_batch, b.status_batch
+            FROM batch_baglog b
+            INNER JOIN ruang_budidaya r ON r.id_ruang = b.id_ruang
+            WHERE b.id_batch = $idBatch AND r.id_tenant = $idTenant
+            LIMIT 1
+        ")->fetch_assoc();
+        if (!$cekBatch) {
+            json_response('error', 'Batch baglog bukan milik kebun Anda.', null, 403);
+        }
+        if ($cekBatch['status_batch'] === 'afkir') {
+            json_response('error', 'Batch baglog berstatus afkir tidak dapat dicatat panen.', null, 422);
+        }
+
+        $conn->query("
+            UPDATE riwayat_panen
+            SET id_batch = $idBatch,
+                tanggal_panen = '$tanggalPanen',
+                berat_bersih_kg = $beratKg,
+                grade_kualitas = '$grade',
+                catatan = '$catatan'
+            WHERE id_panen = $idPanen
+        ");
+
+        json_response('success', "Catatan panen {$beratKg} kg (Grade {$grade}) berhasil diperbarui.");
         break;
 
     case 'delete':

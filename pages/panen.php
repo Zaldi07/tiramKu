@@ -27,26 +27,52 @@ require_once __DIR__ . '/../includes/sidebar.php';
       </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
       <div class="bg-white rounded-xl border border-slate-200 p-4">
         <p class="text-xs font-bold text-slate-500">Total Panen</p>
         <p id="stTotalKg" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0 kg</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-4">
         <p class="text-xs font-bold text-slate-500">Grade A (Super)</p>
-        <p id="stGradeA" class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">0 kg</p>
+        <p id="stGradeA" class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">0 kg (0%)</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <p class="text-xs font-bold text-slate-500">Grade B / C</p>
-        <p id="stGradeBC" class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">0 / 0 kg</p>
+        <p class="text-xs font-bold text-slate-500">Grade B</p>
+        <p id="stGradeB" class="text-2xl font-bold text-amber-600 mt-1 tabular-nums">0 kg (0%)</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs font-bold text-slate-500">Grade C</p>
+        <p id="stGradeC" class="text-2xl font-bold text-red-600 mt-1 tabular-nums">0 kg (0%)</p>
+      </div>
+      <div class="col-span-2 md:col-span-1 bg-white rounded-xl border border-slate-200 p-4">
         <p class="text-xs font-bold text-slate-500">Biological Efficiency</p>
         <p id="stBePct" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0%</p>
       </div>
     </div>
 
     <section class="bg-white rounded-xl border border-slate-200 shadow-card overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div id="panenFilter" class="inline-flex p-1 gap-1 bg-slate-100 border border-slate-200 rounded-lg overflow-x-auto max-w-full" role="group" aria-label="Filter grade panen">
+          <button type="button" data-value="all" aria-pressed="true" class="h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition bg-white text-slate-900 shadow-sm">Semua</button>
+          <button type="button" data-value="A" aria-pressed="false" class="h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition text-slate-600 hover:text-slate-900">Grade A</button>
+          <button type="button" data-value="B" aria-pressed="false" class="h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition text-slate-600 hover:text-slate-900">Grade B</button>
+          <button type="button" data-value="C" aria-pressed="false" class="h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition text-slate-600 hover:text-slate-900">Grade C</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
+          <select id="panenBatchFilter" class="h-9 text-xs font-semibold text-slate-700 w-full sm:w-52">
+            <option value="all">Semua Kloter Baglog</option>
+          </select>
+
+          <div class="relative w-full sm:w-64 shrink-0">
+            <label for="panenSearchInput" class="sr-only">Cari catatan panen</label>
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="panenSearchInput" type="search" placeholder="Cari batch, ruang, catatan..."
+              class="w-full h-9 pl-9 pr-3 text-sm" />
+          </div>
+        </div>
+      </div>
+
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
@@ -72,4 +98,4 @@ require_once __DIR__ . '/../includes/sidebar.php';
 require_once __DIR__ . '/../includes/drawer.php';
 require_once __DIR__ . '/../includes/scripts.php';
 ?>
-<script src="../assets/js/panen.js"></script>
+<script src="../assets/js/panen.js?v=<?= filemtime(__DIR__ . '/../assets/js/panen.js') ?>"></script>
